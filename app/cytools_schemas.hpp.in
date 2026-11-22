@@ -1,0 +1,12 @@
+#pragma once
+
+#include <string_view>
+
+namespace cybinarylab::app::cytools_schemas {
+
+inline constexpr std::string_view requests[] = {
+@cytools_request_chunks@};
+inline constexpr std::string_view job[] = {
+@cytools_job_chunks@};
+
+} // namespace cybinarylab::app::cytools_schemas

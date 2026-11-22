@@ -1,0 +1,10 @@
+#pragma once
+#define MINIZ_EXPORT
+
+/* Keep the bundled decoder linkable alongside another miniz in the host. */
+#define tinfl_decompress cybinarylab_tinfl_decompress
+#define tinfl_decompress_mem_to_heap cybinarylab_tinfl_decompress_mem_to_heap
+#define tinfl_decompress_mem_to_mem cybinarylab_tinfl_decompress_mem_to_mem
+#define tinfl_decompress_mem_to_callback cybinarylab_tinfl_decompress_mem_to_callback
+#define tinfl_decompressor_alloc cybinarylab_tinfl_decompressor_alloc
+#define tinfl_decompressor_free cybinarylab_tinfl_decompressor_free

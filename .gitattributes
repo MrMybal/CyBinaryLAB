@@ -1,0 +1,5 @@
+/data/pronom/*.xml -text
+/tests/fixtures/executable/*.bin binary
+/tests/corpus/documents/*.pdf binary
+/tests/corpus/formats/*.zip binary
+/tests/corpus/formats/extension_changee.txt binary

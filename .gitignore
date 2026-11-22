@@ -1,0 +1,8 @@
+/build/
+/out/
+/.CyDocBuild/internal/
+/.CyDocBuild/node_modules/
+/.CyDocBuild/toolchain/
+__pycache__/
+/.env
+/.env.*

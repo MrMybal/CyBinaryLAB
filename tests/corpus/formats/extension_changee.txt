@@ -1,0 +1,74 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 8 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 7 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/PageMode /UseNone /Pages 7 0 R /Type /Catalog
+>>
+endobj
+6 0 obj
+<<
+/Author (Corpus CyBinaryLab) /CreationDate (D:20000101000000+00'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (\(unspecified\)) /Title (Le Tour du monde en quatre-vingts jours) /Trapped /False
+>>
+endobj
+7 0 obj
+<<
+/Count 1 /Kids [ 4 0 R ] /Type /Pages
+>>
+endobj
+8 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 1609
+>>
+stream
+GatU2gJSt\&:N^lqFs^W;R@sYn08M!jV/#XdA(&<Zd!7+m*%4$3W+;#c\duY^eRme6AW2Em@6@''eSoRPu$3J?*<Fi%i&)%Xm`2LSY+@,Rbk5D*_ra6a]2'9jkKV,q7C_'^rE*bK_>OmX3o]?XZMoMWEtC[qFh=2\Ro%B*2q!/H.OaTUPGpKi7ZDc2FY3tG5QpBpU'os*<1S^B?oD+rWhV)kBm5"V3::<AlU%"n&S7gF'k5G'iT7hWi'ABFim,@W:qGaQcLqmgrYuBBgi="<pbjR4:D/SPV.$]&h\'L<2!_:Bf:;FqT[ktUTeRb6Y>,KgFWY_-01Ua:6KjE?Cg*4Pf-?q-IGk29H#,@<M86Y`j1Ko_7/fr3'PQaUD#`2E5@YtmPY)q/Ui&9,=P"dXl0hJdpY7UVnte:lVZsIRI>OeAlgm/,en-1!Aarc)cNu/(eYGnm$HgJSZ!&Mk7I4KJs*5"/^&R_']d9)1>%&sLAERHeM<7Z#qJ<ASeAYG]UOBYhm;q'n)Cs,pF<ln1fgKLh$2u083Wuj?ri,#l^^Ne.*gnj[?_J]^f-+nCFN%(:c.$Cdend7=I&uG*nBr/WKmp:cEs-7##J+W@NrUKJjd![;c8s]^uD2`9R8GqN_"^fU/kFDDKN2W?,m,^B=Vh\jhI`_jH_ln%AE2jjTJpsRpoD^80KRhOM>)c])FpZ^-M`G8eqM%^n*k,=Xj!QHjn)@2Ci$%TFtG!:a1o!EFGr##sl<"_/".C(&CH79!Z.hk"pG>(?mHNgL.]S6;,:n5fCP7Z?3!f5+";mS2=NT@Pfc'/L4.QM!pmZerV-@ma70(DNp3Q@;M>#bsL!^j`_)8f<8u<`IQN]#[R>_;j?DNdq9:YmQd;6F./A?#18<1qA5+O0W1C,54i&fhn>21NLB/h3AWVr,aY76.*1qAEeVP9.LN&YhK)NjY#!oIM$DsF%9bWehb90#NRZQ#>e+:RnbURV,V_hW,*W!F@KU]0I$Fjc#FS"Ml;7i6bG\72/$8\X-dLt6T,L%][-p[M!.,DB!Zsb*Atka>3"ltt5a7(BV,_rQ%r,psfj_[ol:(Z3emI[d(hXGb_/uqt+cBt@VuR7p]N-JI_Pp4EmWs4Zfk]VegeHeP3-SL((t@TM2DT)G>lHLg7%5<u*qX-q0hPOE.>ik"RRQV9*!8F=#O!r_G76+f;cS,OS_B\XCC)^E(0PEW-A57$kh2IifjimTQ>mAf%AIHmkqYh7W"0Fi$Q(Z4<AOd-#,AL>!6*H=)_@2IW!Cfq)(p:Mep_Z/S?eeT_*9EmqeSHRP4S#Q.&_<]f=u2[LE:o5BWmqaF90/)j=d/#S0;Or^:8HU_Bp",Kei>DZ(&rl^#CltcbZ)j=#20I]b"5l0mk)AghQJ>`b#h*lpNBm`8F8/TnbQoKFZ/RV8n52Qf6F:/=hOiM\H_7Eb,#Hh;dYE]Z6[=<%hph'3s2GRD$D%2W>>iH3MV((l?R/c7iDuCi-W/gABJ4[(\J5!:f:?E]eLam^"?TDkG:Y;SJ'>GG<KBmW6=6H(t?1POR`sDga]@i&^pG$8O[/"1lhNWf53#fU+S-PboEq+U`rI=O8`99l`[-1,.]PeXoV9#/(k&D#~>endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000592 00000 n 
+0000000903 00000 n 
+0000000962 00000 n 
+trailer
+<<
+/ID 
+[<1f210076e108aa025b3ac3c6d4176820><1f210076e108aa025b3ac3c6d4176820>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 6 0 R
+/Root 5 0 R
+/Size 9
+>>
+startxref
+2662
+%%EOF

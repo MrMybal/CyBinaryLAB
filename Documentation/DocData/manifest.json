@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "name": "CyBinaryLab",
+  "version": "0.5.0",
+  "defaultLocale": "en",
+  "locales": [
+    {
+      "code": "en",
+      "label": "English"
+    },
+    {
+      "code": "fr",
+      "label": "Français"
+    }
+  ],
+  "aliases": {},
+  "pages": [
+    {
+      "id": "analysis",
+      "title": "Analyze and compare files",
+      "description": "Examine ranges, interpret signatures and recover file fragments.",
+      "section": "Guide",
+      "parent": "overview",
+      "order": 10,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"hex\">Inspect bytes<a class=\"heading-anchor\" href=\"#/en/analysis/hex\" aria-label=\"Link to Inspect bytes\">#</a></h2><p>In <strong>Hex</strong>, select the bytes you want to inspect. The value inspector interprets the selection as integers, floating-point values or text. Choose the appropriate byte order for multibyte values. Search for a signature such as <code>50 4B ?? ?4</code>. An entire byte is optional with <code>??</code>, and either nibble can be a wildcard, as in <code>?4</code> or <code>4?</code>.</p>\n<p>Record the source and offset when reporting a match. An offset inside a slice starts at the beginning of that slice. Annotations connect detected structure fields to the corresponding byte ranges.</p>\n<h2 id=\"identify\">Identify and compare<a class=\"heading-anchor\" href=\"#/en/analysis/identify\" aria-label=\"Link to Identify and compare\">#</a></h2><p>Use <strong>Triage</strong> to review format signatures, entropy and readable ASCII strings. Confirm a candidate in <strong>Artifacts</strong> before treating its byte range as a recovered file. High entropy can come from compression or encryption, so combine it with format and structure evidence.</p>\n<p>With two sources open, use <strong>Comparison</strong> to compare ranges. The diff describes replacements, insertions and deletions. Consider the offsets in both sources when reporting a change.</p>\n<h2 id=\"recover\">Recover and inspect<a class=\"heading-anchor\" href=\"#/en/analysis/recover\" aria-label=\"Link to Recover and inspect\">#</a></h2><p>For fragment recovery, choose <strong>Analysis → Fragment recovery</strong>. Enter the starting offset, search area and block size so the first block starts with a supported file header. Check the recovered source ranges and their order under <strong>Artifacts</strong>.</p>\n<p>Use <strong>Analysis → Bit-plane statistics</strong> to examine a chosen sample channel and bit plane in supported images or WAV files. Compare unusual measurements with a suitable reference. Builds with LIEF can list PE, ELF and Mach-O sections, imports and symbols. Builds with LIEF and Capstone can also show decoded instructions with file offsets and virtual addresses.</p>\n",
+      "text": "Inspect bytes # In Hex , select the bytes you want to inspect. The value inspector interprets the selection as integers, floating-point values or text. Choose the appropriate byte order for multibyte values. Search for a signature such as 50 4B ?? ?4 . An entire byte is optional with ?? , and either nibble can be a wildcard, as in ?4 or 4? . Record the source and offset when reporting a match. An offset inside a slice starts at the beginning of that slice. Annotations connect detected structure fields to the corresponding byte ranges. Identify and compare # Use Triage to review format signatures, entropy and readable ASCII strings. Confirm a candidate in Artifacts before treating its byte range as a recovered file. High entropy can come from compression or encryption, so combine it with format and structure evidence. With two sources open, use Comparison to compare ranges. The diff describes replacements, insertions and deletions. Consider the offsets in both sources when reporting a change. Recover and inspect # For fragment recovery, choose Analysis → Fragment recovery . Enter the starting offset, search area and block size so the first block starts with a supported file header. Check the recovered source ranges and their order under Artifacts . Use Analysis → Bit-plane statistics to examine a chosen sample channel and bit plane in supported images or WAV files. Compare unusual measurements with a suitable reference. Builds with LIEF can list PE, ELF and Mach-O sections, imports and symbols. Builds with LIEF and Capstone can also show decoded instructions with file offsets and virtual addresses.",
+      "headings": [
+        {
+          "id": "hex",
+          "text": "Inspect bytes",
+          "level": 2
+        },
+        {
+          "id": "identify",
+          "text": "Identify and compare",
+          "level": 2
+        },
+        {
+          "id": "recover",
+          "text": "Recover and inspect",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "chat",
+      "title": "Analyze with the AI chat",
+      "description": "Connect a model and resume local evidence conversations.",
+      "section": "Guide",
+      "parent": "overview",
+      "order": 20,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"connect\">Connect a model<a class=\"heading-anchor\" href=\"#/en/chat/connect\" aria-label=\"Link to Connect a model\">#</a></h2><p>Open an evidence file and switch to <strong>AI Chat</strong>. Select a provider, check the endpoint, enter a model and supply an API key if required. With a local Ollama instance, leaving the model blank allows the chat to select an installed model. Choose a model that supports tool calls.</p>\n<p>Ask a question such as “What are the first two bytes of <code>e1</code>, and which format do they suggest?” CyToolsCore runs read-only analysis against the open sources. <code>e1</code> is the primary evidence and <code>e2</code> is the comparison when one is open. The selected provider receives the conversation and analysis results used in its reply. The API key and connection URL stay in memory for the application session.</p>\n<h2 id=\"resume\">Resume an analysis<a class=\"heading-anchor\" href=\"#/en/chat/resume\" aria-label=\"Link to Resume an analysis\">#</a></h2><p>Messages and tool results are saved locally during the conversation. On Windows, the history lives under <code>%LOCALAPPDATA%/CyLabs/CyBinaryLab/chat</code>. On other systems, it lives in the application&#39;s preferences directory under <code>chat</code>.</p>\n<p>Reopen the evidence, open <strong>AI Chat</strong>, choose the saved conversation and select <strong>Resume conversation</strong>. Check the endpoint and re-enter the API key if required. The chat uses the provider and model from the saved conversation. The history key includes normalized paths and SHA-256 digests of both open files. Changing the comparison or modifying the evidence starts a distinct history.</p>\n",
+      "text": "Connect a model # Open an evidence file and switch to AI Chat . Select a provider, check the endpoint, enter a model and supply an API key if required. With a local Ollama instance, leaving the model blank allows the chat to select an installed model. Choose a model that supports tool calls. Ask a question such as “What are the first two bytes of e1 , and which format do they suggest?” CyToolsCore runs read-only analysis against the open sources. e1 is the primary evidence and e2 is the comparison when one is open. The selected provider receives the conversation and analysis results used in its reply. The API key and connection URL stay in memory for the application session. Resume an analysis # Messages and tool results are saved locally during the conversation. On Windows, the history lives under %LOCALAPPDATA%/CyLabs/CyBinaryLab/chat . On other systems, it lives in the application's preferences directory under chat . Reopen the evidence, open AI Chat , choose the saved conversation and select Resume conversation . Check the endpoint and re-enter the API key if required. The chat uses the provider and model from the saved conversation. The history key includes normalized paths and SHA-256 digests of both open files. Changing the comparison or modifying the evidence starts a distinct history.",
+      "headings": [
+        {
+          "id": "connect",
+          "text": "Connect a model",
+          "level": 2
+        },
+        {
+          "id": "resume",
+          "text": "Resume an analysis",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "library",
+      "title": "Integrate the C++20 library",
+      "description": "Link the library, use ByteSource and select optional backends.",
+      "section": "Integration",
+      "order": 40,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"build\">Build and link<a class=\"heading-anchor\" href=\"#/en/library/build\" aria-label=\"Link to Build and link\">#</a></h2><p>Use CMake 3.21+ and a C++20 compiler. Build and install the core, then add its installation prefix to the consuming project&#39;s <code>CMAKE_PREFIX_PATH</code>.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"L1\" data-line=\"1\">cmake <span class=\"token parameter variable\">-S</span> <span class=\"token builtin class-name\">.</span> <span class=\"token parameter variable\">-B</span> build <span class=\"token parameter variable\">-DCMAKE_BUILD_TYPE</span><span class=\"token operator\">=</span>Release</span><span class=\"code-line\" id=\"L2\" data-line=\"2\">cmake <span class=\"token parameter variable\">--build</span> build <span class=\"token parameter variable\">--config</span> Release</span><span class=\"code-line\" id=\"L3\" data-line=\"3\">cmake <span class=\"token parameter variable\">--install</span> build <span class=\"token parameter variable\">--config</span> Release <span class=\"token parameter variable\">--prefix</span> out/cybinarylab</span></code></pre></div><div class=\"code-block\"><div class=\"code-toolbar\"><span>cmake</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-cmake\"><span class=\"code-line\" id=\"code-2-L1\" data-line=\"1\"><span class=\"token keyword\">find_package</span><span class=\"token punctuation\">(</span>CyBinaryLab <span class=\"token number\">0.5</span> CONFIG REQUIRED<span class=\"token punctuation\">)</span></span><span class=\"code-line\" id=\"code-2-L2\" data-line=\"2\"><span class=\"token keyword\">target_link_libraries</span><span class=\"token punctuation\">(</span>my_application <span class=\"token namespace\">PRIVATE</span> <span class=\"token inserted class-name\">CyBinaryLab::CyBinaryLab</span><span class=\"token punctuation\">)</span></span></code></pre></div><p>The same target works with <code>add_subdirectory</code>. A CyUI host can add the separate <code>ui/</code> module and link <code>CyBinaryLab::UI</code>. The standalone application also needs SDL3 and CyToolsCore. See the installation instructions in the source checkout&#39;s <code>app/README.md</code>.</p>\n<h2 id=\"sources\">Use sources and ranges<a class=\"heading-anchor\" href=\"#/en/library/sources\" aria-label=\"Link to Use sources and ranges\">#</a></h2><p><code>FileSource</code> reads a file, <code>MemorySource</code> reads a buffer, <code>SliceSource</code> exposes a subrange, and <code>FragmentSource</code> presents physically separate ranges in logical order. Preserve the parent offsets and use <code>sha256</code> when recording evidence or a reconstructed artifact.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"code-3-L1\" data-line=\"1\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cybinarylab/cybinarylab.hpp></span></span></span><span class=\"code-line\" id=\"code-3-L2\" data-line=\"2\"> </span><span class=\"code-line\" id=\"code-3-L3\" data-line=\"3\"><span class=\"token keyword\">const</span> cybinarylab<span class=\"token double-colon punctuation\">::</span>FileSource <span class=\"token function\">source</span><span class=\"token punctuation\">(</span>input_path<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"code-3-L4\" data-line=\"4\"><span class=\"token keyword\">const</span> cybinarylab<span class=\"token double-colon punctuation\">::</span>SignatureScanner scanner<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"code-3-L5\" data-line=\"5\"><span class=\"token keyword\">const</span> <span class=\"token keyword\">auto</span> artifacts <span class=\"token operator\">=</span> scanner<span class=\"token punctuation\">.</span><span class=\"token function\">scan</span><span class=\"token punctuation\">(</span>source<span class=\"token punctuation\">,</span> source<span class=\"token punctuation\">.</span><span class=\"token function\">extent</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span></code></pre></div><p>The native scanner identifies signatures and validates supported PNG, BMP, WAV, ZIP and ZIP64 structures. <code>inspect_zip</code> lists archive entries. Reading or copying an entry verifies its CRC. The packaged PRONOM catalogue supports lookups by PUID or extension. Full DROID signature matching requires Java and a local DROID distribution.</p>\n<h2 id=\"optional\">Enable optional backends<a class=\"heading-anchor\" href=\"#/en/library/optional\" aria-label=\"Link to Enable optional backends\">#</a></h2><p>Use <code>CYBINARYLAB_WITH_LIEF</code> for executable metadata and address mapping, and <code>CYBINARYLAB_WITH_CAPSTONE</code> for instruction decoding. Supply each matching CMake package. <code>CYBINARYLAB_WITH_QPDF</code> enables PDF attachment inspection and <code>CYBINARYLAB_WITH_JPEG</code> enables JPEG coefficient analysis. The base engine works offline. Hosts using optional AI models supply their own model catalogue and download transport.</p>\n",
+      "text": "Build and link # Use CMake 3.21+ and a C++20 compiler. Build and install the core, then add its installation prefix to the consuming project's CMAKE_PREFIX_PATH . sh Copy cmake -S . -B build -DCMAKE_BUILD_TYPE = Release cmake --build build --config Release cmake --install build --config Release --prefix out/cybinarylab cmake Copy find_package ( CyBinaryLab 0.5 CONFIG REQUIRED ) target_link_libraries ( my_application PRIVATE CyBinaryLab::CyBinaryLab ) The same target works with add_subdirectory . A CyUI host can add the separate ui/ module and link CyBinaryLab::UI . The standalone application also needs SDL3 and CyToolsCore. See the installation instructions in the source checkout's app/README.md . Use sources and ranges # FileSource reads a file, MemorySource reads a buffer, SliceSource exposes a subrange, and FragmentSource presents physically separate ranges in logical order. Preserve the parent offsets and use sha256 when recording evidence or a reconstructed artifact. cpp Copy # include <cybinarylab/cybinarylab.hpp> const cybinarylab :: FileSource source ( input_path ) ; const cybinarylab :: SignatureScanner scanner ; const auto artifacts = scanner . scan ( source , source . extent ( ) ) ; The native scanner identifies signatures and validates supported PNG, BMP, WAV, ZIP and ZIP64 structures. inspect_zip lists archive entries. Reading or copying an entry verifies its CRC. The packaged PRONOM catalogue supports lookups by PUID or extension. Full DROID signature matching requires Java and a local DROID distribution. Enable optional backends # Use CYBINARYLAB_WITH_LIEF for executable metadata and address mapping, and CYBINARYLAB_WITH_CAPSTONE for instruction decoding. Supply each matching CMake package. CYBINARYLAB_WITH_QPDF enables PDF attachment inspection and CYBINARYLAB_WITH_JPEG enables JPEG coefficient analysis. The base engine works offline. Hosts using optional AI models supply their own model catalogue and download transport. cmake -S . -B build -DCMAKE_BUILD_TYPE=Release cmake --build build --config Release cmake --install build --config Release --prefix out/cybinarylab find_package(CyBinaryLab 0.5 CONFIG REQUIRED) target_link_libraries(my_application PRIVATE CyBinaryLab::CyBinaryLab) #include <cybinarylab/cybinarylab.hpp> const cybinarylab::FileSource source(input_path); const cybinarylab::SignatureScanner scanner; const auto artifacts = scanner.scan(source, source.extent());",
+      "headings": [
+        {
+          "id": "build",
+          "text": "Build and link",
+          "level": 2
+        },
+        {
+          "id": "sources",
+          "text": "Use sources and ranges",
+          "level": 2
+        },
+        {
+          "id": "optional",
+          "text": "Enable optional backends",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "L3",
+        "code-2-L1",
+        "code-2-L2",
+        "code-3-L1",
+        "code-3-L2",
+        "code-3-L3",
+        "code-3-L4",
+        "code-3-L5"
+      ],
+      "languages": [
+        "bash",
+        "cmake",
+        "cpp"
+      ],
+      "code": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release\ncmake --build build --config Release\ncmake --install build --config Release --prefix out/cybinarylab\nfind_package(CyBinaryLab 0.5 CONFIG REQUIRED)\ntarget_link_libraries(my_application PRIVATE CyBinaryLab::CyBinaryLab)\n#include <cybinarylab/cybinarylab.hpp>\n\nconst cybinarylab::FileSource source(input_path);\nconst cybinarylab::SignatureScanner scanner;\nconst auto artifacts = scanner.scan(source, source.extent());",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "mcp",
+      "title": "Connect an MCP client",
+      "description": "Configure stdio and retrieve results from CyToolsCore jobs.",
+      "section": "Guide",
+      "parent": "chat",
+      "order": 30,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"configuration\">Configure stdio<a class=\"heading-anchor\" href=\"#/en/mcp/configuration\" aria-label=\"Link to Configure stdio\">#</a></h2><p>Open the evidence and choose <strong>MCP → Copy client configuration</strong>. Add the <code>cybinarylab</code> entry to your client&#39;s MCP settings. The client starts <code>cybinarylab-mcp</code> with one <code>--file</code> argument per permitted file. Restart the server after updating the file arguments.</p>\n<p>The server reports the authorized evidence as opaque IDs. File imports, exports and task sharing are unavailable in this host. Run <code>cybinarylab-mcp --version</code> to see the loaded CyToolsCore and CyMCPSDK versions.</p>\n<h2 id=\"jobs\">Submit and collect a job<a class=\"heading-anchor\" href=\"#/en/mcp/jobs\" aria-label=\"Link to Submit and collect a job\">#</a></h2><ol>\n<li>Call <code>op_list_evidence</code> with <code>{&quot;parameters&quot;:{}}</code> to identify the evidence IDs.</li>\n<li>Call an operation such as <code>op_read_bytes</code> with <code>{&quot;parameters&quot;:{&quot;evidence&quot;:&quot;e1&quot;,&quot;offset&quot;:0,&quot;length&quot;:2}}</code>.</li>\n<li>Read <code>jobId</code> from <code>structuredContent.result</code> and call <code>cy_get_job</code> with it. Use <code>outputs</code> when the job is <code>Completed</code>, or inspect <code>error</code> if it fails.</li>\n<li>Call <code>cy_finish_task</code> when you have collected the results. A disconnected client releases its temporary tasks.</li>\n</ol>\n<p><code>cy_can_run</code> checks parameters and backend selection. <code>cy_cancel_job</code> requests cancellation. Evidence operations use the native backend and <code>Normal</code> priority. The server advertises executable tools when the corresponding optional backends are available.</p>\n",
+      "text": "Configure stdio # Open the evidence and choose MCP → Copy client configuration . Add the cybinarylab entry to your client's MCP settings. The client starts cybinarylab-mcp with one --file argument per permitted file. Restart the server after updating the file arguments. The server reports the authorized evidence as opaque IDs. File imports, exports and task sharing are unavailable in this host. Run cybinarylab-mcp --version to see the loaded CyToolsCore and CyMCPSDK versions. Submit and collect a job # Call op_list_evidence with {\"parameters\":{}} to identify the evidence IDs. Call an operation such as op_read_bytes with {\"parameters\":{\"evidence\":\"e1\",\"offset\":0,\"length\":2}} . Read jobId from structuredContent.result and call cy_get_job with it. Use outputs when the job is Completed , or inspect error if it fails. Call cy_finish_task when you have collected the results. A disconnected client releases its temporary tasks. cy_can_run checks parameters and backend selection. cy_cancel_job requests cancellation. Evidence operations use the native backend and Normal priority. The server advertises executable tools when the corresponding optional backends are available.",
+      "headings": [
+        {
+          "id": "configuration",
+          "text": "Configure stdio",
+          "level": 2
+        },
+        {
+          "id": "jobs",
+          "text": "Submit and collect a job",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "overview",
+      "title": "Getting started with CyBinaryLab",
+      "description": "Open an evidence file and choose a workspace.",
+      "section": "Guide",
+      "order": 0,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"open-a-file\">Open a file<a class=\"heading-anchor\" href=\"#/en/overview/open-a-file\" aria-label=\"Link to Open a file\">#</a></h2><p>Start CyBinaryLab and choose <strong>File → Open file</strong>, press <strong>Ctrl+O</strong>, or drop a file on the window. The application opens evidence for reading. Use the file workspace to view the bytes, select a range, and launch an analysis. Open <strong>Help → User manual</strong> or press <strong>F1</strong> to return to this guide.</p>\n<p>Choose <strong>File → Compare with file</strong> to open a second source. The standalone executable also accepts the primary file and an optional comparison file as its two command-line arguments. Use <strong>View</strong> to choose the workspace language and theme.</p>\n<h2 id=\"choose-an-analysis\">Choose an analysis<a class=\"heading-anchor\" href=\"#/en/overview/choose-an-analysis\" aria-label=\"Link to Choose an analysis\">#</a></h2><ul>\n<li><a href=\"#/en/analysis/hex\">Inspect bytes, compare files and recover artifacts</a>.</li>\n<li><a href=\"#/en/chat/connect\">Ask questions about open evidence and resume a conversation</a>.</li>\n<li><a href=\"#/en/mcp/configuration\">Connect an external MCP client</a>.</li>\n<li><a href=\"#/en/library/build\">Integrate the C++20 engine or the CyUI panels</a>.</li>\n</ul>\n<h2 id=\"try-a-sample\">Try a sample<a class=\"heading-anchor\" href=\"#/en/overview/try-a-sample\" aria-label=\"Link to Try a sample\">#</a></h2><p>The source checkout includes <code>tests/corpus</code>. Start with <code>formats/extension_changee.txt</code> and look at the first bytes to identify its real format. The <code>documents</code> and <code>messages</code> folders contain short French samples for comparison and historical cipher exercises. Check the source folder <code>corriges</code> after completing an exercise.</p>\n",
+      "text": "Open a file # Start CyBinaryLab and choose File → Open file , press Ctrl+O , or drop a file on the window. The application opens evidence for reading. Use the file workspace to view the bytes, select a range, and launch an analysis. Open Help → User manual or press F1 to return to this guide. Choose File → Compare with file to open a second source. The standalone executable also accepts the primary file and an optional comparison file as its two command-line arguments. Use View to choose the workspace language and theme. Choose an analysis # Inspect bytes, compare files and recover artifacts . Ask questions about open evidence and resume a conversation . Connect an external MCP client . Integrate the C++20 engine or the CyUI panels . Try a sample # The source checkout includes tests/corpus . Start with formats/extension_changee.txt and look at the first bytes to identify its real format. The documents and messages folders contain short French samples for comparison and historical cipher exercises. Check the source folder corriges after completing an exercise.",
+      "headings": [
+        {
+          "id": "open-a-file",
+          "text": "Open a file",
+          "level": 2
+        },
+        {
+          "id": "choose-an-analysis",
+          "text": "Choose an analysis",
+          "level": 2
+        },
+        {
+          "id": "try-a-sample",
+          "text": "Try a sample",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/en/analysis/hex",
+        "#/en/chat/connect",
+        "#/en/mcp/configuration",
+        "#/en/library/build"
+      ],
+      "kind": "guide"
+    },
+    {
+      "id": "analysis",
+      "title": "Analyser et comparer des fichiers",
+      "description": "Examiner des plages, interpréter des signatures et reconstruire des fragments.",
+      "section": "Guide",
+      "parent": "overview",
+      "order": 10,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"hex\">Inspecter les octets<a class=\"heading-anchor\" href=\"#/fr/analysis/hex\" aria-label=\"Lien vers Inspecter les octets\">#</a></h2><p>Dans <strong>Hex</strong>, sélectionnez les octets à examiner. L’inspecteur de valeurs interprète la sélection comme des entiers, des flottants ou du texte. Choisissez l’ordre des octets adapté aux valeurs sur plusieurs octets. Cherchez une signature comme <code>50 4B ?? ?4</code>. Le joker <code>??</code> accepte tout octet. Un demi-octet peut aussi être un joker, comme dans <code>?4</code> ou <code>4?</code>.</p>\n<p>Consignez la source et l’offset lorsque vous signalez une correspondance. Un offset dans une sous-plage est compté depuis le début de celle-ci. Les annotations associent les champs d’une structure détectée aux plages d’octets correspondantes.</p>\n<h2 id=\"identify\">Identifier et comparer<a class=\"heading-anchor\" href=\"#/fr/analysis/identify\" aria-label=\"Lien vers Identifier et comparer\">#</a></h2><p>Utilisez <strong>Triage</strong> pour examiner les signatures de format, l’entropie et les chaînes ASCII lisibles. Confirmez un résultat dans <strong>Artefacts</strong> avant de traiter sa plage d’octets comme un fichier récupéré. Une entropie élevée peut provenir de la compression ou du chiffrement. Recoupez-la avec les indices de format et de structure.</p>\n<p>Avec deux sources ouvertes, utilisez <strong>Comparaison</strong> pour comparer leurs plages. Le diff décrit les remplacements, les insertions et les suppressions. Tenez compte des offsets dans les deux sources lorsque vous signalez une différence.</p>\n<h2 id=\"recover\">Reconstruire et inspecter<a class=\"heading-anchor\" href=\"#/fr/analysis/recover\" aria-label=\"Lien vers Reconstruire et inspecter\">#</a></h2><p>Pour reconstruire des fragments, choisissez <strong>Analyse → Carving fragmenté</strong>. Renseignez l’offset de départ, la zone de recherche et la taille des blocs de manière à placer un en-tête de fichier pris en charge dans le premier bloc. Vérifiez dans <strong>Artefacts</strong> les plages source retrouvées et leur ordre.</p>\n<p>Utilisez <strong>Analyse → Statistiques par plan de bits</strong> pour examiner un canal et un plan de bits d’une image ou d’un fichier WAV pris en charge. Comparez les mesures atypiques à une référence adaptée. Les builds avec LIEF répertorient les sections, imports et symboles PE, ELF et Mach-O. Avec LIEF et Capstone, ils affichent aussi les instructions décodées, leurs offsets et leurs adresses virtuelles.</p>\n",
+      "text": "Inspecter les octets # Dans Hex , sélectionnez les octets à examiner. L’inspecteur de valeurs interprète la sélection comme des entiers, des flottants ou du texte. Choisissez l’ordre des octets adapté aux valeurs sur plusieurs octets. Cherchez une signature comme 50 4B ?? ?4 . Le joker ?? accepte tout octet. Un demi-octet peut aussi être un joker, comme dans ?4 ou 4? . Consignez la source et l’offset lorsque vous signalez une correspondance. Un offset dans une sous-plage est compté depuis le début de celle-ci. Les annotations associent les champs d’une structure détectée aux plages d’octets correspondantes. Identifier et comparer # Utilisez Triage pour examiner les signatures de format, l’entropie et les chaînes ASCII lisibles. Confirmez un résultat dans Artefacts avant de traiter sa plage d’octets comme un fichier récupéré. Une entropie élevée peut provenir de la compression ou du chiffrement. Recoupez-la avec les indices de format et de structure. Avec deux sources ouvertes, utilisez Comparaison pour comparer leurs plages. Le diff décrit les remplacements, les insertions et les suppressions. Tenez compte des offsets dans les deux sources lorsque vous signalez une différence. Reconstruire et inspecter # Pour reconstruire des fragments, choisissez Analyse → Carving fragmenté . Renseignez l’offset de départ, la zone de recherche et la taille des blocs de manière à placer un en-tête de fichier pris en charge dans le premier bloc. Vérifiez dans Artefacts les plages source retrouvées et leur ordre. Utilisez Analyse → Statistiques par plan de bits pour examiner un canal et un plan de bits d’une image ou d’un fichier WAV pris en charge. Comparez les mesures atypiques à une référence adaptée. Les builds avec LIEF répertorient les sections, imports et symboles PE, ELF et Mach-O. Avec LIEF et Capstone, ils affichent aussi les instructions décodées, leurs offsets et leurs adresses virtuelles.",
+      "headings": [
+        {
+          "id": "hex",
+          "text": "Inspecter les octets",
+          "level": 2
+        },
+        {
+          "id": "identify",
+          "text": "Identifier et comparer",
+          "level": 2
+        },
+        {
+          "id": "recover",
+          "text": "Reconstruire et inspecter",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "0f8655612b94"
+    },
+    {
+      "id": "chat",
+      "title": "Analyser avec le chat IA",
+      "description": "Connecter un modèle et reprendre les conversations locales par preuve.",
+      "section": "Guide",
+      "parent": "overview",
+      "order": 20,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"connect\">Connecter un modèle<a class=\"heading-anchor\" href=\"#/fr/chat/connect\" aria-label=\"Lien vers Connecter un modèle\">#</a></h2><p>Ouvrez un fichier de preuve et affichez <strong>Chat IA</strong>. Choisissez un fournisseur, vérifiez l’URL, renseignez le modèle et indiquez une clé API si nécessaire. Pour une instance Ollama locale, vous pouvez laisser le modèle vide afin que le chat choisisse un modèle installé. Sélectionnez un modèle qui prend en charge les appels d’outils.</p>\n<p>Posez une question comme « Quels sont les deux premiers octets de <code>e1</code> et quel format suggèrent-ils ? » CyToolsCore analyse en lecture seule les sources ouvertes. <code>e1</code> désigne la preuve principale et <code>e2</code> la comparaison lorsqu’elle est ouverte. Le fournisseur sélectionné reçoit la conversation et les résultats d’analyse utilisés dans sa réponse. La clé API et l’URL de connexion restent en mémoire pendant la session de l’application.</p>\n<h2 id=\"resume\">Reprendre une analyse<a class=\"heading-anchor\" href=\"#/fr/chat/resume\" aria-label=\"Lien vers Reprendre une analyse\">#</a></h2><p>Les messages et résultats d’outils sont sauvegardés localement au fil de la conversation. Sous Windows, l’historique se trouve sous <code>%LOCALAPPDATA%/CyLabs/CyBinaryLab/chat</code>. Sur les autres systèmes, il se trouve dans le sous-dossier <code>chat</code> des préférences de l’application.</p>\n<p>Rouvrez la preuve, affichez <strong>Chat IA</strong>, choisissez la conversation enregistrée et sélectionnez <strong>Reprendre la conversation</strong>. Vérifiez l’URL et ressaisissez la clé API si nécessaire. Le chat reprend le fournisseur et le modèle enregistrés. La clé d’historique tient compte des chemins normalisés et des empreintes SHA-256 des deux fichiers ouverts. Changer la comparaison ou modifier la preuve crée un historique distinct.</p>\n",
+      "text": "Connecter un modèle # Ouvrez un fichier de preuve et affichez Chat IA . Choisissez un fournisseur, vérifiez l’URL, renseignez le modèle et indiquez une clé API si nécessaire. Pour une instance Ollama locale, vous pouvez laisser le modèle vide afin que le chat choisisse un modèle installé. Sélectionnez un modèle qui prend en charge les appels d’outils. Posez une question comme « Quels sont les deux premiers octets de e1 et quel format suggèrent-ils ? » CyToolsCore analyse en lecture seule les sources ouvertes. e1 désigne la preuve principale et e2 la comparaison lorsqu’elle est ouverte. Le fournisseur sélectionné reçoit la conversation et les résultats d’analyse utilisés dans sa réponse. La clé API et l’URL de connexion restent en mémoire pendant la session de l’application. Reprendre une analyse # Les messages et résultats d’outils sont sauvegardés localement au fil de la conversation. Sous Windows, l’historique se trouve sous %LOCALAPPDATA%/CyLabs/CyBinaryLab/chat . Sur les autres systèmes, il se trouve dans le sous-dossier chat des préférences de l’application. Rouvrez la preuve, affichez Chat IA , choisissez la conversation enregistrée et sélectionnez Reprendre la conversation . Vérifiez l’URL et ressaisissez la clé API si nécessaire. Le chat reprend le fournisseur et le modèle enregistrés. La clé d’historique tient compte des chemins normalisés et des empreintes SHA-256 des deux fichiers ouverts. Changer la comparaison ou modifier la preuve crée un historique distinct.",
+      "headings": [
+        {
+          "id": "connect",
+          "text": "Connecter un modèle",
+          "level": 2
+        },
+        {
+          "id": "resume",
+          "text": "Reprendre une analyse",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "56c8152af7a8"
+    },
+    {
+      "id": "library",
+      "title": "Intégrer la bibliothèque C++20",
+      "description": "Lier la bibliothèque, utiliser ByteSource et sélectionner les backends optionnels.",
+      "section": "Intégration",
+      "order": 40,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"build\">Compiler et lier<a class=\"heading-anchor\" href=\"#/fr/library/build\" aria-label=\"Lien vers Compiler et lier\">#</a></h2><p>Utilisez CMake 3.21 ou plus récent et un compilateur C++20. Compilez et installez le moteur, puis ajoutez son préfixe d’installation à <code>CMAKE_PREFIX_PATH</code> dans le projet consommateur.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>sh</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-bash\"><span class=\"code-line\" id=\"L1\" data-line=\"1\">cmake <span class=\"token parameter variable\">-S</span> <span class=\"token builtin class-name\">.</span> <span class=\"token parameter variable\">-B</span> build <span class=\"token parameter variable\">-DCMAKE_BUILD_TYPE</span><span class=\"token operator\">=</span>Release</span><span class=\"code-line\" id=\"L2\" data-line=\"2\">cmake <span class=\"token parameter variable\">--build</span> build <span class=\"token parameter variable\">--config</span> Release</span><span class=\"code-line\" id=\"L3\" data-line=\"3\">cmake <span class=\"token parameter variable\">--install</span> build <span class=\"token parameter variable\">--config</span> Release <span class=\"token parameter variable\">--prefix</span> out/cybinarylab</span></code></pre></div><div class=\"code-block\"><div class=\"code-toolbar\"><span>cmake</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-cmake\"><span class=\"code-line\" id=\"code-2-L1\" data-line=\"1\"><span class=\"token keyword\">find_package</span><span class=\"token punctuation\">(</span>CyBinaryLab <span class=\"token number\">0.5</span> CONFIG REQUIRED<span class=\"token punctuation\">)</span></span><span class=\"code-line\" id=\"code-2-L2\" data-line=\"2\"><span class=\"token keyword\">target_link_libraries</span><span class=\"token punctuation\">(</span>my_application <span class=\"token namespace\">PRIVATE</span> <span class=\"token inserted class-name\">CyBinaryLab::CyBinaryLab</span><span class=\"token punctuation\">)</span></span></code></pre></div><p>La même cible fonctionne avec <code>add_subdirectory</code>. Un hôte CyUI peut ajouter le module séparé <code>ui/</code> et lier <code>CyBinaryLab::UI</code>. L’application autonome nécessite également SDL3 et CyToolsCore. Les instructions d’installation se trouvent dans <code>app/README.md</code> dans le dépôt source.</p>\n<h2 id=\"sources\">Utiliser les sources et plages<a class=\"heading-anchor\" href=\"#/fr/library/sources\" aria-label=\"Lien vers Utiliser les sources et plages\">#</a></h2><p><code>FileSource</code> lit un fichier, <code>MemorySource</code> lit un tampon, <code>SliceSource</code> expose une sous-plage et <code>FragmentSource</code> présente dans l’ordre logique des plages physiquement séparées. Conservez les offsets d’origine et utilisez <code>sha256</code> pour consigner une preuve ou un artefact reconstruit.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"code-3-L1\" data-line=\"1\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cybinarylab/cybinarylab.hpp></span></span></span><span class=\"code-line\" id=\"code-3-L2\" data-line=\"2\"> </span><span class=\"code-line\" id=\"code-3-L3\" data-line=\"3\"><span class=\"token keyword\">const</span> cybinarylab<span class=\"token double-colon punctuation\">::</span>FileSource <span class=\"token function\">source</span><span class=\"token punctuation\">(</span>input_path<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"code-3-L4\" data-line=\"4\"><span class=\"token keyword\">const</span> cybinarylab<span class=\"token double-colon punctuation\">::</span>SignatureScanner scanner<span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"code-3-L5\" data-line=\"5\"><span class=\"token keyword\">const</span> <span class=\"token keyword\">auto</span> artifacts <span class=\"token operator\">=</span> scanner<span class=\"token punctuation\">.</span><span class=\"token function\">scan</span><span class=\"token punctuation\">(</span>source<span class=\"token punctuation\">,</span> source<span class=\"token punctuation\">.</span><span class=\"token function\">extent</span><span class=\"token punctuation\">(</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span></code></pre></div><p>Le scanner natif reconnaît les signatures et valide les structures PNG, BMP, WAV, ZIP et ZIP64 prises en charge. <code>inspect_zip</code> inventorie les entrées d’une archive. Lire ou copier une entrée vérifie son CRC. Le catalogue PRONOM fourni permet les recherches par PUID ou extension. La reconnaissance complète des signatures DROID nécessite Java et une distribution DROID locale.</p>\n<h2 id=\"optional\">Activer les backends optionnels<a class=\"heading-anchor\" href=\"#/fr/library/optional\" aria-label=\"Lien vers Activer les backends optionnels\">#</a></h2><p>Utilisez <code>CYBINARYLAB_WITH_LIEF</code> pour les métadonnées d’exécutables et la conversion d’adresses, puis <code>CYBINARYLAB_WITH_CAPSTONE</code> pour décoder les instructions. Fournissez les paquets CMake correspondants. <code>CYBINARYLAB_WITH_QPDF</code> active l’inspection des pièces jointes PDF et <code>CYBINARYLAB_WITH_JPEG</code> active l’analyse des coefficients JPEG. Le moteur de base fonctionne hors ligne. Les hôtes utilisant des modèles IA optionnels fournissent leur catalogue et leur transport de téléchargement.</p>\n",
+      "text": "Compiler et lier # Utilisez CMake 3.21 ou plus récent et un compilateur C++20. Compilez et installez le moteur, puis ajoutez son préfixe d’installation à CMAKE_PREFIX_PATH dans le projet consommateur. sh Copier cmake -S . -B build -DCMAKE_BUILD_TYPE = Release cmake --build build --config Release cmake --install build --config Release --prefix out/cybinarylab cmake Copier find_package ( CyBinaryLab 0.5 CONFIG REQUIRED ) target_link_libraries ( my_application PRIVATE CyBinaryLab::CyBinaryLab ) La même cible fonctionne avec add_subdirectory . Un hôte CyUI peut ajouter le module séparé ui/ et lier CyBinaryLab::UI . L’application autonome nécessite également SDL3 et CyToolsCore. Les instructions d’installation se trouvent dans app/README.md dans le dépôt source. Utiliser les sources et plages # FileSource lit un fichier, MemorySource lit un tampon, SliceSource expose une sous-plage et FragmentSource présente dans l’ordre logique des plages physiquement séparées. Conservez les offsets d’origine et utilisez sha256 pour consigner une preuve ou un artefact reconstruit. cpp Copier # include <cybinarylab/cybinarylab.hpp> const cybinarylab :: FileSource source ( input_path ) ; const cybinarylab :: SignatureScanner scanner ; const auto artifacts = scanner . scan ( source , source . extent ( ) ) ; Le scanner natif reconnaît les signatures et valide les structures PNG, BMP, WAV, ZIP et ZIP64 prises en charge. inspect_zip inventorie les entrées d’une archive. Lire ou copier une entrée vérifie son CRC. Le catalogue PRONOM fourni permet les recherches par PUID ou extension. La reconnaissance complète des signatures DROID nécessite Java et une distribution DROID locale. Activer les backends optionnels # Utilisez CYBINARYLAB_WITH_LIEF pour les métadonnées d’exécutables et la conversion d’adresses, puis CYBINARYLAB_WITH_CAPSTONE pour décoder les instructions. Fournissez les paquets CMake correspondants. CYBINARYLAB_WITH_QPDF active l’inspection des pièces jointes PDF et CYBINARYLAB_WITH_JPEG active l’analyse des coefficients JPEG. Le moteur de base fonctionne hors ligne. Les hôtes utilisant des modèles IA optionnels fournissent leur catalogue et leur transport de téléchargement. cmake -S . -B build -DCMAKE_BUILD_TYPE=Release cmake --build build --config Release cmake --install build --config Release --prefix out/cybinarylab find_package(CyBinaryLab 0.5 CONFIG REQUIRED) target_link_libraries(my_application PRIVATE CyBinaryLab::CyBinaryLab) #include <cybinarylab/cybinarylab.hpp> const cybinarylab::FileSource source(input_path); const cybinarylab::SignatureScanner scanner; const auto artifacts = scanner.scan(source, source.extent());",
+      "headings": [
+        {
+          "id": "build",
+          "text": "Compiler et lier",
+          "level": 2
+        },
+        {
+          "id": "sources",
+          "text": "Utiliser les sources et plages",
+          "level": 2
+        },
+        {
+          "id": "optional",
+          "text": "Activer les backends optionnels",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "L3",
+        "code-2-L1",
+        "code-2-L2",
+        "code-3-L1",
+        "code-3-L2",
+        "code-3-L3",
+        "code-3-L4",
+        "code-3-L5"
+      ],
+      "languages": [
+        "bash",
+        "cmake",
+        "cpp"
+      ],
+      "code": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release\ncmake --build build --config Release\ncmake --install build --config Release --prefix out/cybinarylab\nfind_package(CyBinaryLab 0.5 CONFIG REQUIRED)\ntarget_link_libraries(my_application PRIVATE CyBinaryLab::CyBinaryLab)\n#include <cybinarylab/cybinarylab.hpp>\n\nconst cybinarylab::FileSource source(input_path);\nconst cybinarylab::SignatureScanner scanner;\nconst auto artifacts = scanner.scan(source, source.extent());",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "5e519e7be170"
+    },
+    {
+      "id": "mcp",
+      "title": "Connecter un client MCP",
+      "description": "Configurer stdio et récupérer les résultats des jobs CyToolsCore.",
+      "section": "Guide",
+      "parent": "chat",
+      "order": 30,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"configuration\">Configurer stdio<a class=\"heading-anchor\" href=\"#/fr/mcp/configuration\" aria-label=\"Lien vers Configurer stdio\">#</a></h2><p>Ouvrez les preuves et choisissez <strong>MCP → Copier la configuration client</strong>. Ajoutez l’entrée <code>cybinarylab</code> aux réglages MCP de votre client. Le client lance <code>cybinarylab-mcp</code> avec un argument <code>--file</code> par fichier autorisé. Relancez le serveur après toute modification de cette liste.</p>\n<p>Le serveur identifie les preuves autorisées par des identifiants opaques. Cet hôte désactive l’import, l’export de fichiers et le partage des tâches. Lancez <code>cybinarylab-mcp --version</code> pour connaître les versions de CyToolsCore et CyMCPSDK chargées.</p>\n<h2 id=\"jobs\">Envoyer une analyse et lire son résultat<a class=\"heading-anchor\" href=\"#/fr/mcp/jobs\" aria-label=\"Lien vers Envoyer une analyse et lire son résultat\">#</a></h2><ol>\n<li>Appelez <code>op_list_evidence</code> avec <code>{&quot;parameters&quot;:{}}</code> pour connaître les identifiants de preuve.</li>\n<li>Appelez une opération comme <code>op_read_bytes</code> avec <code>{&quot;parameters&quot;:{&quot;evidence&quot;:&quot;e1&quot;,&quot;offset&quot;:0,&quot;length&quot;:2}}</code>.</li>\n<li>Lisez <code>jobId</code> dans <code>structuredContent.result</code> et transmettez-le à <code>cy_get_job</code>. Utilisez <code>outputs</code> quand le job est <code>Completed</code> ou consultez <code>error</code> en cas d’échec.</li>\n<li>Appelez <code>cy_finish_task</code> lorsque vous avez récupéré les résultats. La déconnexion du client libère ses tâches temporaires.</li>\n</ol>\n<p><code>cy_can_run</code> vérifie les paramètres et le backend choisi. <code>cy_cancel_job</code> demande l’annulation. Les opérations utilisent le backend natif et la priorité <code>Normal</code>. Le serveur annonce les outils d’analyse d’exécutables lorsque les backends optionnels correspondants sont disponibles.</p>\n",
+      "text": "Configurer stdio # Ouvrez les preuves et choisissez MCP → Copier la configuration client . Ajoutez l’entrée cybinarylab aux réglages MCP de votre client. Le client lance cybinarylab-mcp avec un argument --file par fichier autorisé. Relancez le serveur après toute modification de cette liste. Le serveur identifie les preuves autorisées par des identifiants opaques. Cet hôte désactive l’import, l’export de fichiers et le partage des tâches. Lancez cybinarylab-mcp --version pour connaître les versions de CyToolsCore et CyMCPSDK chargées. Envoyer une analyse et lire son résultat # Appelez op_list_evidence avec {\"parameters\":{}} pour connaître les identifiants de preuve. Appelez une opération comme op_read_bytes avec {\"parameters\":{\"evidence\":\"e1\",\"offset\":0,\"length\":2}} . Lisez jobId dans structuredContent.result et transmettez-le à cy_get_job . Utilisez outputs quand le job est Completed ou consultez error en cas d’échec. Appelez cy_finish_task lorsque vous avez récupéré les résultats. La déconnexion du client libère ses tâches temporaires. cy_can_run vérifie les paramètres et le backend choisi. cy_cancel_job demande l’annulation. Les opérations utilisent le backend natif et la priorité Normal . Le serveur annonce les outils d’analyse d’exécutables lorsque les backends optionnels correspondants sont disponibles.",
+      "headings": [
+        {
+          "id": "configuration",
+          "text": "Configurer stdio",
+          "level": 2
+        },
+        {
+          "id": "jobs",
+          "text": "Envoyer une analyse et lire son résultat",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "c52a48c6c777"
+    },
+    {
+      "id": "overview",
+      "title": "Premiers pas avec CyBinaryLab",
+      "description": "Ouvrir un fichier de preuve et choisir un espace de travail.",
+      "section": "Guide",
+      "order": 0,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"open-a-file\">Ouvrir un fichier<a class=\"heading-anchor\" href=\"#/fr/overview/open-a-file\" aria-label=\"Lien vers Ouvrir un fichier\">#</a></h2><p>Lancez CyBinaryLab et choisissez <strong>Fichier → Ouvrir un fichier</strong>, appuyez sur <strong>Ctrl+O</strong> ou déposez un fichier sur la fenêtre. L’application ouvre les preuves en lecture. Utilisez l’espace Fichiers pour afficher les octets, sélectionner une plage et lancer une analyse. Choisissez <strong>Aide → Manuel utilisateur</strong> ou appuyez sur <strong>F1</strong> pour revenir à ce guide.</p>\n<p>Choisissez <strong>Fichier → Comparer avec un fichier</strong> pour ouvrir une seconde source. L’exécutable autonome accepte également le fichier principal et le fichier de comparaison facultatif comme arguments. Le menu <strong>Affichage</strong> permet de choisir la langue et le thème de l’espace de travail.</p>\n<h2 id=\"choose-an-analysis\">Choisir une analyse<a class=\"heading-anchor\" href=\"#/fr/overview/choose-an-analysis\" aria-label=\"Lien vers Choisir une analyse\">#</a></h2><ul>\n<li><a href=\"#/fr/analysis/hex\">Inspecter les octets, comparer les fichiers et récupérer des artefacts</a>.</li>\n<li><a href=\"#/fr/chat/connect\">Poser des questions sur les preuves ouvertes et reprendre une conversation</a>.</li>\n<li><a href=\"#/fr/mcp/configuration\">Connecter un client MCP externe</a>.</li>\n<li><a href=\"#/fr/library/build\">Intégrer le moteur C++20 ou les panneaux CyUI</a>.</li>\n</ul>\n<h2 id=\"try-a-sample\">Essayer un échantillon<a class=\"heading-anchor\" href=\"#/fr/overview/try-a-sample\" aria-label=\"Lien vers Essayer un échantillon\">#</a></h2><p>Le dépôt source contient <code>tests/corpus</code>. Commencez par <code>formats/extension_changee.txt</code> et inspectez ses premiers octets pour identifier son format réel. Les dossiers <code>documents</code> et <code>messages</code> contiennent de courts exemples en français pour la comparaison et des exercices de chiffrement historique. Consultez le dossier source <code>corriges</code> après l’exercice.</p>\n",
+      "text": "Ouvrir un fichier # Lancez CyBinaryLab et choisissez Fichier → Ouvrir un fichier , appuyez sur Ctrl+O ou déposez un fichier sur la fenêtre. L’application ouvre les preuves en lecture. Utilisez l’espace Fichiers pour afficher les octets, sélectionner une plage et lancer une analyse. Choisissez Aide → Manuel utilisateur ou appuyez sur F1 pour revenir à ce guide. Choisissez Fichier → Comparer avec un fichier pour ouvrir une seconde source. L’exécutable autonome accepte également le fichier principal et le fichier de comparaison facultatif comme arguments. Le menu Affichage permet de choisir la langue et le thème de l’espace de travail. Choisir une analyse # Inspecter les octets, comparer les fichiers et récupérer des artefacts . Poser des questions sur les preuves ouvertes et reprendre une conversation . Connecter un client MCP externe . Intégrer le moteur C++20 ou les panneaux CyUI . Essayer un échantillon # Le dépôt source contient tests/corpus . Commencez par formats/extension_changee.txt et inspectez ses premiers octets pour identifier son format réel. Les dossiers documents et messages contiennent de courts exemples en français pour la comparaison et des exercices de chiffrement historique. Consultez le dossier source corriges après l’exercice.",
+      "headings": [
+        {
+          "id": "open-a-file",
+          "text": "Ouvrir un fichier",
+          "level": 2
+        },
+        {
+          "id": "choose-an-analysis",
+          "text": "Choisir une analyse",
+          "level": 2
+        },
+        {
+          "id": "try-a-sample",
+          "text": "Essayer un échantillon",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/fr/analysis/hex",
+        "#/fr/chat/connect",
+        "#/fr/mcp/configuration",
+        "#/fr/library/build"
+      ],
+      "kind": "guide",
+      "revision": "c174f17bcd7b"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+Carnet de test n° 5. Étiquette UTF-8 pour vérifier l’encodage, avec le mot clé « balise ».
+Ligne suivante.
