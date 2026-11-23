@@ -110,22 +110,46 @@ Request executable_page(WorkspaceState& state, const WorkspaceData& data, std::o
     const auto imports_label = message("Imports") + " (" + std::to_string(image.imports.size()) + ")";
     const auto symbols_label = message("Symbols") + " (" + std::to_string(image.symbols.size()) + ")";
     const auto libraries_label = message("Libraries") + " (" + std::to_string(image.libraries.size()) + ")";
-    const char* tabs[]{sections_label.c_str(), imports_label.c_str(), symbols_label.c_str(), libraries_label.c_str()};
-    cyui::segmented("executable tabs", tabs, 4, &f.executable_tab);
-    if (f.executable_tab == 1 || f.executable_tab == 2) {
+    const auto indicators_label = message("Indicators") + " (" + std::to_string(data.indicators.size()) + ")";
+    const char* tabs[]{indicators_label.c_str(), sections_label.c_str(), imports_label.c_str(), symbols_label.c_str(),
+        libraries_label.c_str()};
+    cyui::segmented("executable tabs", tabs, 5, &f.executable_tab);
+    if (f.executable_tab == 2 || f.executable_tab == 3) {
         ImGui::SameLine();
         cyui::searchField("symbol filter", f.symbol_filter.data(), static_cast<int>(f.symbol_filter.size()),
             message("Filter").c_str(), cyui::dp(220.0f));
     }
     switch (f.executable_tab) {
     case 0: {
+        ImGui::PushTextWrapPos(0.0f);
+        faint("Leads that deserve a closer look, not a verdict: legitimate software raises some of them too.");
+        ImGui::PopTextWrapPos();
+        if (data.indicators.empty()) {
+            notice("No indicator raised.", cyui::Tone::success);
+            break;
+        }
+        const Table table("indicators", {"Weight", "Indicator"});
+        table.rows(data.indicators.size(), [&](std::size_t index) {
+            const auto& indicator = data.indicators[index];
+            const auto score = static_cast<float>(indicator.score.value_or(0));
+            if (ImGui::TableSetColumnIndex(0)) {
+                cyui::progressBar(score, ImVec2(cyui::dp(80.0f), 0), nullptr,
+                    score >= 0.6f ? cyui::Tone::warning : cyui::Tone::info);
+            }
+            if (ImGui::TableSetColumnIndex(1)) {
+                if (link_row((indicator.detail + "##indicator").c_str()) && indicator.bytes) reveal = indicator.bytes;
+            }
+        });
+        break;
+    }
+    case 1: {
         bool disassemble = false;
         if (auto clicked = sections(image, f.section_index, disassemble)) reveal = clicked;
         if (disassemble) f.page = Page::disassembly;
         break;
     }
-    case 1: imports(image, f.symbol_filter.data()); break;
-    case 2:
+    case 2: imports(image, f.symbol_filter.data()); break;
+    case 3:
         if (auto clicked = symbols(image, f.symbol_filter.data())) reveal = clicked;
         break;
     default:
@@ -360,6 +384,48 @@ Request bit_planes_page(WorkspaceState& state, const WorkspaceData& data) {
     }
     cyui::endCard();
     cyui::space(4.0f);
+    // JPEG stores DCT coefficients rather than pixels: embedding tools change those instead.
+    if (cyui::beginSection(label("JPEG coefficients").c_str(), data.jpeg != nullptr)) {
+        if (!jpeg_available()) {
+            notice("JPEG analysis is unavailable in this build.", cyui::Tone::info);
+        } else {
+            if (action_button("Analyze JPEG coefficients", data.busy || range.length == 0, false)) {
+                request = JpegRequest{range};
+            }
+            if (data.jpeg && !data.jpeg->statistics.empty()) {
+                const auto& jpeg = *data.jpeg;
+                ImGui::SameLine();
+                cyui::textDim("%u × %u%s", jpeg.width, jpeg.height, jpeg.progressive ? message("  ·  progressive").c_str() : "");
+                std::vector<std::string> names;
+                for (const auto id : jpeg.component_ids) names.push_back(message("Component") + " " + std::to_string(id));
+                std::vector<const char*> pointers;
+                for (const auto& name : names) pointers.push_back(name.c_str());
+                f.jpeg_component = std::clamp(f.jpeg_component, 0, static_cast<int>(pointers.size()) - 1);
+                cyui::segmented("jpeg component", pointers.data(), static_cast<int>(pointers.size()), &f.jpeg_component);
+                const auto& stats = jpeg.statistics[static_cast<std::size_t>(f.jpeg_component)];
+                Offset zeros = 0, even = 0, odd = 0;
+                for (std::size_t k = 1; k < 64; ++k) {
+                    zeros += stats[k].zeros;
+                    even += stats[k].even_nonzero;
+                    odd += stats[k].odd_nonzero;
+                }
+                cyui::textDim("%s  %s / %s / %s", message("AC coefficients: zero / even / odd").c_str(), grouped(zeros).c_str(),
+                    grouped(even).c_str(), grouped(odd).c_str());
+                ImGui::PushTextWrapPos(0.0f);
+                faint("Embedding in coefficients usually changes the balance of the values 1 and -1 and the share of even and odd values; compare with an image from the same camera.");
+                ImGui::PopTextWrapPos();
+                const Table table("jpeg stats", {"Position", "Zero", "Even", "Odd", "Negative"}, -1.0f, 8);
+                table.rows(64, [&](std::size_t k) {
+                    column(0, k == 0 ? std::string("DC") : std::to_string(k));
+                    column(1, grouped(stats[k].zeros));
+                    column(2, grouped(stats[k].even_nonzero));
+                    column(3, grouped(stats[k].odd_nonzero));
+                    column(4, grouped(stats[k].negative));
+                });
+            }
+        }
+        cyui::endSection();
+    }
     if (!data.steganalysis) {
         empty_page(cyui::icon::photo, "No statistics yet",
             "Choose a channel and a bit, then analyze. RS statistics are added for bit 0 of images.");

@@ -45,6 +45,10 @@ Recompiler les applications qui utilisaient CyBinaryLab 0.4 avec les en-têtes 0
 | Désassemblage, en option | `disassemble_section` lit les sections exécutables sur `ByteSource` et retourne les instructions avec leurs octets, offsets, adresses virtuelles et opérandes. Activer `CYBINARYLAB_WITH_CAPSTONE` avec Capstone 5.0.7 ou plus récent dans la série 5.x. |
 | Stéganalyse spatiale et audio | `decode_samples` lit les PNG directs non entrelacés 8 bits, les BMP non compressés 24/32 bits et les WAV PCM 8/16 bits. `bit_plane`, `bit_statistics`, `rs_statistics` et `extract_bits` donnent accès aux plans de bits, au χ² sur paires, aux compteurs RS et aux flux reconstruits par profil. |
 | PDF, en option | `inspect_pdf` inventorie les pièces jointes déclarées dans l’arbre `EmbeddedFiles`. `read_pdf_attachment` lit une pièce jointe par sa clé, avec plafond de taille. Activer `CYBINARYLAB_WITH_QPDF` avec qpdf 12. |
+| Empreintes | `digests` calcule MD5, SHA-1 et SHA-256 en une seule passe, pour comparer une preuve aux bases de fichiers connus (NSRL, listes de hachages). |
+| Volumes | `inspect_partitions` lit une table MBR (partitions étendues comprises) ou GPT dont les CRC sont vérifiés. `inspect_fat` parcourt un système FAT12, FAT16 ou FAT32 avec les noms longs, les chaînes de clusters et les entrées supprimées ; chaque fichier reçoit ses étendues dans la source, prêtes pour `copy_bytes`. NTFS, exFAT et ext4 ne sont pas lus. |
+| Règles YARA | `RuleSet` compile un sous-ensemble du langage YARA sans dépendance : chaînes texte (`nocase`, `wide`, `ascii`, `fullword`) et hexadécimales (jokers, sauts bornés), comptes, `at`, `in`, `of`, `filesize`, `uintN`, règles `private` et `global`. Toute autre construction (expressions régulières, modules, `for`…) est refusée avec le numéro de ligne. |
+| Indicateurs d’exécutable | `assess_executable` signale les sections inscriptibles et exécutables, le code compressé ou chiffré, les noms de packers, un point d’entrée hors du code, peu d’imports et les imports regroupés par capacité (injection, anti-débogage, réseau…). Ce sont des pistes, pas un verdict. |
 | JPEG, en option | `read_jpeg_coefficients` restitue les blocs DCT quantifiés et les tables de quantification. `jpeg_coefficient_statistics` compte la parité et le signe par position dans chaque bloc. Activer `CYBINARYLAB_WITH_JPEG` avec une libjpeg fournissant `jpeg_mem_src`, par exemple libjpeg-turbo. |
 
 ```cpp
@@ -177,6 +181,10 @@ Pour activer les tests d’intégration DROID, configurer `CYBINARYLAB_TEST_DROI
 Pour une image disque avec une géométrie connue, chercher les en-têtes avec `find_fragment_headers` puis appeler `recover_fragmented_blocks` sur la zone pertinente. Utiliser `recover_fragments` lorsque les plages candidates proviennent d’un système de fichiers ou d’une analyse préalable. L’option `expected_length` aide à borner une recherche lorsque la taille logique est connue.
 
 Chaque résultat contient une carte des plages source dans l’ordre logique et le SHA-256 de l’objet reconstruit. Pour l’export, construire un `FragmentSource` à partir des plages physiques dans l’ordre retourné et le passer à `copy_bytes`. Les CRC des blocs PNG et des membres ZIP/ZIP64 servent à éliminer les assemblages incohérents. BMP et WAV n’offrent ici qu’une validation de structure et demandent `allow_structure_only`. Plusieurs assemblages valides peuvent être retournés, même s’ils produisent le même SHA-256. La recherche est bornée et se limite à la géométrie, aux plages et au nombre de fragments fournis.
+
+### Fuzzing
+
+`-DCYBINARYLAB_BUILD_FUZZERS=ON` construit une cible par famille d’analyseurs (ZIP, images, signatures, échantillons, hexadécimal, texte, diff, fragments, volumes, règles et, avec LIEF, exécutables). Le mode `replay`, par défaut, rejoue un corpus de graines sous ctest ; le mode `libfuzzer` utilise libFuzzer et ASan de MSVC 2022 ou de Clang. Voir [tests/fuzz/README.md](../tests/fuzz/README.md).
 
 ## Modules et modèles IA
 

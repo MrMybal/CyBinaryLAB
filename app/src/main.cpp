@@ -1,3 +1,4 @@
+#include "case_file.hpp"
 #include "session.hpp"
 #ifdef CYBINARYLAB_APP_WITH_CHAT
 #include "evidence_chat.hpp"
@@ -61,6 +62,7 @@ void translations() {
 #ifdef CYBINARYLAB_APP_WITH_CHAT
     app::register_chat_translations();
 #endif
+    app::register_report_translations();
     cyui::registerTranslations("fr", {
         {"cybinarylab.app.AI Chat", "Chat IA"},
         {"cybinarylab.app.ASSISTANT", "ASSISTANT"},
@@ -123,6 +125,24 @@ void translations() {
         {"cybinarylab.app.View", "Affichage"},
         {"cybinarylab.app.queued", "en attente"},
         {"cybinarylab.app.of", "sur"},
+        {"cybinarylab.app.Bookmark", "Signet"},
+        {"cybinarylab.app.Bookmark added", "Signet ajouté"},
+        {"cybinarylab.app.Bookmark the selection", "Ajouter la sélection aux signets"},
+        {"cybinarylab.app.Compute MD5, SHA-1 and SHA-256", "Calculer MD5, SHA-1 et SHA-256"},
+        {"cybinarylab.app.Could not write the report.", "Impossible d’écrire le rapport."},
+        {"cybinarylab.app.Export report…", "Exporter le rapport…"},
+        {"cybinarylab.app.Read the partition table", "Lire la table de partitions"},
+        {"cybinarylab.app.Report exported", "Rapport exporté"},
+        {"cybinarylab.app.Rules loaded", "Règles chargées"},
+        {"cybinarylab.app.The rule file is larger than 4 MiB.", "Le fichier de règles dépasse 4 Mio."},
+        {"cybinarylab.app.YARA rules…", "Règles YARA…"},
+        {"cybinarylab.app.Computing digests", "Calcul des empreintes"},
+        {"cybinarylab.app.Reading the partition table", "Lecture de la table de partitions"},
+        {"cybinarylab.app.Listing the archive", "Lecture du contenu de l’archive"},
+        {"cybinarylab.app.Reading the PDF", "Lecture du PDF"},
+        {"cybinarylab.app.Reading the file system", "Lecture du système de fichiers"},
+        {"cybinarylab.app.Running rules", "Application des règles"},
+        {"cybinarylab.app.Reading JPEG coefficients", "Lecture des coefficients JPEG"},
     });
 }
 
@@ -265,35 +285,41 @@ private:
 // Native open and save dialogs. SDL answers on another thread; poll() applies the answer.
 class FileDialog {
 public:
-    enum class Purpose { source, comparison, save };
+    enum class Purpose { source, comparison, rules, save, report };
 
     void open(SDL_Window* window, Purpose purpose) {
         if (pending_) return;
         pending_ = std::make_shared<Reply>();
         pending_->purpose = purpose;
-        SDL_ShowOpenFileDialog(receive, new std::shared_ptr<Reply>(pending_), window, nullptr, 0, nullptr, false);
+        static const SDL_DialogFileFilter rules[]{{"YARA rules", "yar;yara;txt"}, {"All files", "*"}};
+        const bool filtered = purpose == Purpose::rules;
+        SDL_ShowOpenFileDialog(receive, new std::shared_ptr<Reply>(pending_), window, filtered ? rules : nullptr,
+            filtered ? 2 : 0, nullptr, false);
     }
 
-    void save(SDL_Window* window, ui::ExportRequest request, const fs::path& folder) {
+    void save(SDL_Window* window, Purpose purpose, const fs::path& folder, const std::string& name,
+        ui::ExportRequest request = {}) {
         if (pending_) return;
         pending_ = std::make_shared<Reply>();
-        pending_->purpose = Purpose::save;
-        const auto location = cymcp::path_utf8(folder / from_utf8(request.suggested_name));
+        pending_->purpose = purpose;
+        const auto location = cymcp::path_utf8(folder / from_utf8(name));
         pending_->request = std::move(request);
-        SDL_ShowSaveFileDialog(receive, new std::shared_ptr<Reply>(pending_), window, nullptr, 0, location.c_str());
+        static const SDL_DialogFileFilter report[]{{"HTML", "html;htm"}};
+        const bool html = purpose == Purpose::report;
+        SDL_ShowSaveFileDialog(receive, new std::shared_ptr<Reply>(pending_), window, html ? report : nullptr, html ? 1 : 0,
+            location.c_str());
     }
 
-    template<class Opened>
-    void poll(Session& session, Opened&& opened) {
+    // done(purpose, path, request) runs on the UI thread once the person chose a file.
+    template<class Done>
+    void poll(Session& session, Done&& done) {
         if (!pending_) return;
         const auto reply = pending_;
         const std::lock_guard lock(reply->mutex);
         if (!reply->ready) return;
         pending_.reset();
         if (!reply->error.empty()) session.report_error(reply->error);
-        else if (!reply->path) return;
-        else if (reply->purpose == Purpose::save) session.export_to(std::move(reply->request), *reply->path);
-        else opened(*reply->path, reply->purpose == Purpose::comparison);
+        else if (reply->path) done(reply->purpose, *reply->path, std::move(reply->request));
     }
 
 private:
@@ -398,6 +424,8 @@ class App {
 public:
     App(Desktop& desktop, Session& session, Settings& settings) : desktop_(desktop), session_(session), settings_(settings) {}
 
+    void set_case_root(fs::path root) { case_.set_root(std::move(root)); }
+
     void open(const fs::path& path, bool comparison = false) {
         try {
             session_.open(path, comparison);
@@ -409,12 +437,26 @@ public:
     }
 
     void frame(bool& done) {
-        picker_.poll(session_, [&](const fs::path& path, bool comparison) { open(path, comparison); });
+        picker_.poll(session_, [&](FileDialog::Purpose purpose, const fs::path& path, ui::ExportRequest request) {
+            chosen(purpose, path, std::move(request));
+        });
         session_.poll();
         if (session_.source_revision() != source_revision_) {
             // A new FileSource may reuse the previous one's address: reset explicitly.
             source_revision_ = session_.source_revision();
             workspace_.forget_source();
+            if (session_.source().bytes) case_.open(session_.source());
+            pronom_matches_.clear();
+            identity_seen_ = 0;
+        }
+        for (auto& [action, detail] : session_.take_events()) case_.log(std::move(action), std::move(detail));
+        if (!case_.error().empty() && case_.error() != case_error_) {
+            case_error_ = case_.error();
+            cyui::notify(case_error_.c_str(), cyui::Tone::warning, 8.0f);
+        }
+        if (session_.identity().size() != identity_seen_) {
+            identity_seen_ = session_.identity().size();
+            match_pronom();
         }
         if (session_.error_serial() != error_serial_) {
             error_serial_ = session_.error_serial();
@@ -435,6 +477,8 @@ public:
         view_.source_name = source_name_;
         view_.comparison_name = comparison_name_;
         view_.activity = activity_;
+        view_.case_file = case_.view();
+        view_.pronom = pronom_matches_;
 
         menu(done);
         shortcuts();
@@ -456,26 +500,142 @@ private:
         if (has_source() && !view_.busy) session_.submit(ui::AnalyzeRequest{kind, scope()});
     }
 
+    std::string stem() const {
+        auto name = source_name_;
+        if (const auto dot = name.find_last_of('.'); dot != std::string::npos && dot != 0) name.resize(dot);
+        return name.empty() ? std::string("evidence") : name;
+    }
+
     void handle(ui::Request request) {
         if (auto* action = std::get_if<ui::HostAction>(&request)) {
             switch (*action) {
             case ui::HostAction::open_source: picker_.open(desktop_.window, FileDialog::Purpose::source); break;
             case ui::HostAction::open_comparison: picker_.open(desktop_.window, FileDialog::Purpose::comparison); break;
             case ui::HostAction::close_comparison: session_.clear_comparison(); break;
+            case ui::HostAction::load_rules: picker_.open(desktop_.window, FileDialog::Purpose::rules); break;
+            case ui::HostAction::export_report: export_report(); break;
             }
         } else if (auto* out = std::get_if<ui::ExportRequest>(&request)) {
-            picker_.save(desktop_.window, std::move(*out), session_.source().path.parent_path());
+            const auto name = out->suggested_name;
+            picker_.save(desktop_.window, FileDialog::Purpose::save, session_.source().path.parent_path(), name, std::move(*out));
+        } else if (auto* bookmark = std::get_if<ui::BookmarkRequest>(&request)) {
+            if (!has_source()) return;
+            case_.apply(*bookmark);
+            if (bookmark->operation == ui::BookmarkRequest::Operation::add) {
+                cyui::notify((tr("Bookmark added") + ": " + bookmark->bookmark.label).c_str(), cyui::Tone::success, 3.0f);
+            }
+        } else if (auto* details = std::get_if<ui::CaseRequest>(&request)) {
+            if (has_source()) case_.apply(*details);
         } else {
             session_.submit(std::move(request));
         }
     }
 
+    void export_report() {
+        if (!has_source()) return;
+        picker_.save(desktop_.window, FileDialog::Purpose::report, session_.source().path.parent_path(), stem() + "_report.html");
+    }
+
+    void bookmark_selection() {
+        const auto selection = workspace_.selection();
+        if (!selection || !has_source()) return;
+        handle(ui::BookmarkRequest{ui::BookmarkRequest::Operation::add, 0,
+            {*selection, tr("Bookmark") + " " + std::to_string(case_.data().bookmarks.size() + 1), {}}});
+    }
+
+    static std::string read_text(const fs::path& path) {
+        std::ifstream in(path, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    }
+
+    // A file chosen in a native dialog.
+    void chosen(FileDialog::Purpose purpose, const fs::path& path, ui::ExportRequest request) {
+        try {
+            switch (purpose) {
+            case FileDialog::Purpose::source: open(path); break;
+            case FileDialog::Purpose::comparison: open(path, true); break;
+            case FileDialog::Purpose::save: session_.export_to(std::move(request), path); break;
+            case FileDialog::Purpose::rules: {
+                if (fs::file_size(path) > (4u << 20)) throw std::runtime_error(tr("The rule file is larger than 4 MiB."));
+                auto text = read_text(path);
+                workspace_.set_rules(text, cymcp::path_utf8(path.filename()));
+                chat_page_ = false;
+                const RuleSet check(text); // Report syntax errors now; the editor keeps the text either way.
+                cyui::notify((tr("Rules loaded") + ": " + std::to_string(check.size())).c_str(), cyui::Tone::success, 3.0f);
+                break;
+            }
+            case FileDialog::Purpose::report: {
+                const auto html = app::build_report({case_.data(), session_.source(), view_, app_version});
+                auto staged = path;
+                staged += ".part";
+                {
+                    std::ofstream out(staged, std::ios::binary | std::ios::trunc);
+                    out << html;
+                    if (!out) throw std::runtime_error(tr("Could not write the report."));
+                }
+                fs::rename(staged, path);
+                case_.log("Report exported", cymcp::path_utf8(path));
+                cyui::notify((tr("Report exported") + ": " + cymcp::path_utf8(path.filename())).c_str(), cyui::Tone::success, 6.0f);
+                break;
+            }
+            }
+        } catch (const std::exception& error) {
+            session_.report_error(error.what());
+        }
+    }
+
+    void match_pronom() {
+        pronom_matches_.clear();
+        if (!pronom_) return;
+        // Only the main extension of each detected format: secondary ones (.scr for PE) match
+        // unrelated PRONOM formats.
+        for (const auto& detection : session_.identity()) {
+            if (detection.extensions.empty()) continue;
+            for (auto& format : pronom_->by_extension(detection.extensions.front())) {
+                if (pronom_matches_.size() >= 6) return;
+                if (std::ranges::none_of(pronom_matches_, [&](const PronomFormat& known) { return known.puid == format.puid; })) {
+                    pronom_matches_.push_back(std::move(format));
+                }
+            }
+        }
+    }
+
+public:
+    // The bundled PRONOM catalogue, next to the executable or in the installed data folder.
+    // Desktop test: bookmarks the first bytes and writes the report.
+    bool smoke_report(const fs::path& path) {
+        workspace_.reveal({0, 2});
+        bookmark_selection();
+        view_ = session_.view();
+        view_.case_file = case_.view();
+        view_.pronom = pronom_matches_;
+        const auto html = app::build_report({case_.data(), session_.source(), view_, app_version});
+        std::ofstream(path, std::ios::binary) << html;
+        return case_.data().bookmarks.size() == 1 && html.find("4D 5A") != std::string::npos
+            && html.find(session_.digests().sha256) != std::string::npos;
+    }
+
+    void load_pronom() {
+        const auto* base = SDL_GetBasePath();
+        if (!base) return;
+        const auto root = from_utf8(base);
+        for (const auto& candidate : {root / "pronom", root / ".." / "share" / "CyBinaryLab" / "pronom"}) {
+            std::error_code code;
+            if (!fs::is_regular_file(candidate / "binary-signature.xml", code)) continue;
+            try {
+                pronom_.emplace(candidate);
+                return;
+            } catch (const std::exception&) {
+            }
+        }
+    }
+
+private:
+
     void export_selection() {
         const auto selection = workspace_.selection();
         if (!selection || !has_source()) return;
-        auto stem = source_name_;
-        if (const auto dot = stem.find_last_of('.'); dot != std::string::npos && dot != 0) stem.resize(dot);
-        handle(ui::ExportRequest{{*selection}, stem + "_" + hex(selection->offset) + ".bin"});
+        handle(ui::ExportRequest{{*selection}, stem() + "_" + hex(selection->offset) + ".bin"});
     }
 
     void menu(bool& done) {
@@ -504,6 +664,10 @@ private:
             if (ImGui::MenuItem(label("Export selection…").c_str(), "Ctrl+E", false, source && workspace_.selection())) {
                 export_selection();
             }
+            if (ImGui::MenuItem(label("Bookmark the selection").c_str(), "Ctrl+B", false, source && workspace_.selection())) {
+                bookmark_selection();
+            }
+            if (ImGui::MenuItem(label("Export report…").c_str(), nullptr, false, source)) export_report();
             ImGui::Separator();
             if (ImGui::MenuItem(label("Quit").c_str(), "Alt+F4")) done = true;
             ImGui::EndMenu();
@@ -517,8 +681,15 @@ private:
             if (ImGui::MenuItem(label("Inspect executable").c_str(), nullptr, false, enabled && lief_available())) {
                 run(ui::AnalysisKind::executable);
             }
-            if (ImGui::MenuItem(label("Compute SHA-256").c_str(), nullptr, false, enabled)) {
+            if (ImGui::MenuItem(label("Compute MD5, SHA-1 and SHA-256").c_str(), nullptr, false, enabled)) {
                 session_.submit(ui::AnalyzeRequest{ui::AnalysisKind::hash, view_.source->extent()});
+            }
+            if (ImGui::MenuItem(label("Read the partition table").c_str(), nullptr, false, enabled)) {
+                session_.submit(ui::AnalyzeRequest{ui::AnalysisKind::partitions, view_.source->extent()});
+            }
+            if (ImGui::MenuItem(label("YARA rules…").c_str(), nullptr, false, source)) {
+                workspace_.show(ui::Page::rules);
+                chat_page_ = false;
             }
             ImGui::Separator();
             if (ImGui::MenuItem(label("Cancel analysis").c_str(), "Esc", false, view_.busy)) session_.cancel();
@@ -600,6 +771,7 @@ private:
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_G, global)) goto_offset();
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_F, global)) find();
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_E, global)) export_selection();
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_B, global)) bookmark_selection();
         if (view_.busy && ImGui::Shortcut(ImGuiKey_Escape, global)) session_.cancel();
     }
 
@@ -786,6 +958,11 @@ private:
     std::string comparison_name_;
     std::string activity_;
     std::uint64_t source_revision_{};
+    app::CaseStore case_;
+    std::string case_error_;
+    std::optional<PronomCatalog> pronom_;
+    std::vector<PronomFormat> pronom_matches_;
+    std::size_t identity_seen_{};
     std::uint64_t error_serial_{};
     std::uint64_t export_serial_{};
     bool chat_page_{};
@@ -812,6 +989,11 @@ int main(int argc, char** argv) {
         desktop.style(settings);
         Session session;
         App app(desktop, session, settings);
+        app.load_pronom();
+        if constexpr (!smoke_test) {
+            const auto root = preferences_root();
+            if (!root.empty()) app.set_case_root(root / "cases");
+        }
         if (argc >= 2) app.open(from_utf8(argv[1]));
         if (argc >= 3) app.open(from_utf8(argv[2]), true);
 #ifdef CYBINARYLAB_APP_WITH_CHAT
@@ -842,7 +1024,11 @@ int main(int argc, char** argv) {
             if constexpr (smoke_test) {
                 const auto view = session.view();
                 if (++frames >= 4 && !view.busy) {
-                    return view.entropy && !view.entropy->empty() && ImGui::GetDrawData()->TotalVtxCount > 0 ? 0 : 2;
+                    if (!view.entropy || view.entropy->empty() || ImGui::GetDrawData()->TotalVtxCount == 0) return 2;
+                    if (const auto* report = SDL_getenv("CYBINARYLAB_SMOKE_REPORT"); report && *report) {
+                        return app.smoke_report(from_utf8(report)) ? 0 : 3;
+                    }
+                    return 0;
                 }
                 SDL_Delay(1);
             }

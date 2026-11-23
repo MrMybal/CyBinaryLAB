@@ -30,6 +30,7 @@ add_library(CyBinaryLabUI STATIC
     src/localization.cpp
     src/pages.cpp
     src/pages_advanced.cpp
+    src/pages_case.cpp
     src/results_views.cpp
     src/workspace.cpp)
 add_library(CyBinaryLab::UI ALIAS CyBinaryLabUI)

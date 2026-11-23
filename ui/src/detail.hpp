@@ -156,6 +156,16 @@ private:
     bool open_;
 };
 
+// Editable std::string for ImGui inputs (CyUI has no std::string field).
+bool input_string(const char* id, std::string& value, const char* hint = nullptr, ImGuiInputTextFlags flags = 0);
+bool input_multiline(const char* id, std::string& value, ImVec2 size, ImGuiInputTextFlags flags = 0);
+std::string dos_time_text(std::uint32_t value);
+
+// Highlights for the hex view and the actions of its context menu, shared by every page.
+std::vector<HexHighlight> highlights(const WorkspaceData& data);
+Request handle(HexCommand command, WorkspaceState& state, const WorkspaceData& data);
+std::string export_name(const WorkspaceData& data, Range range);
+
 // Page scaffolding shared by every workspace page.
 void page_header(const char* title_key, const char* subtitle_key);
 // "Whole file | Selection" switch; returns the range analyses should use.
@@ -195,6 +205,9 @@ Request disassembly_page(WorkspaceState& state, const WorkspaceData& data, std::
 Request compare_page(WorkspaceState& state, const WorkspaceData& data, std::optional<Range>& reveal);
 Request bit_planes_page(WorkspaceState& state, const WorkspaceData& data);
 Request carving_page(WorkspaceState& state, const WorkspaceData& data, std::optional<Range>& reveal);
+Request case_page(WorkspaceState& state, const WorkspaceData& data, std::optional<Range>& reveal);
+Request rules_page(WorkspaceState& state, const WorkspaceData& data, std::optional<Range>& reveal);
+Request volumes_page(WorkspaceState& state, const WorkspaceData& data, std::optional<Range>& reveal);
 Request inspector(WorkspaceState& state, const WorkspaceData& data);
 
 } // namespace cybinarylab::ui::detail

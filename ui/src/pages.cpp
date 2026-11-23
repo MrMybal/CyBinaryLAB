@@ -250,6 +250,21 @@ Request overview_page(WorkspaceState& state, const WorkspaceData& data) {
                     }
                 }
             }
+            if (!data.pronom.empty()) {
+                cyui::space(4.0f);
+                cyui::sectionTitle("PRONOM");
+                for (const auto& format : data.pronom) {
+                    const cyui::ScopedID id(format.puid.c_str());
+                    cyui::badge(format.puid.c_str(), cyui::Tone::info);
+                    ImGui::SameLine();
+                    text(format.name + (format.version.empty() ? std::string() : " " + format.version));
+                    if (!format.mime_type.empty()) {
+                        ImGui::SameLine();
+                        cyui::textFaint("%s", format.mime_type.c_str());
+                    }
+                }
+                faint("Candidate PRONOM formats for the identified type, from the bundled catalogue.");
+            }
         }
         cyui::endCard();
         cyui::space(4.0f);
@@ -259,23 +274,32 @@ Request overview_page(WorkspaceState& state, const WorkspaceData& data) {
             if (cyui::beginProperties("evidence properties", 110.0f)) {
                 cyui::property(message("Size").c_str());
                 text(human_size(size) + "  (" + grouped(size) + ")");
-                cyui::property("SHA-256");
-                if (data.sha256.empty()) {
-                    const cyui::ScopedDisabled disabled(data.busy);
-                    if (cyui::linkText(label("Compute").c_str())) request = AnalyzeRequest{AnalysisKind::hash, data.source->extent()};
-                } else {
-                    const std::string digest(data.sha256);
+                const auto digest_row = [&](const char* name, std::string_view value) {
+                    cyui::property(name);
+                    if (value.empty()) {
+                        const cyui::ScopedDisabled disabled(data.busy);
+                        const cyui::ScopedID id(name);
+                        if (cyui::linkText(label("Compute").c_str())) {
+                            request = AnalyzeRequest{AnalysisKind::hash, data.source->extent()};
+                        }
+                        return;
+                    }
+                    const std::string digest(value);
+                    const cyui::ScopedID id(name);
                     {
                         const cyui::ScopedFont mono(cyui::monoFont(), 0.9f);
                         ImGui::PushTextWrapPos(0.0f);
-                        text(digest);
+                        if (ImGui::Selectable((digest + "##digest").c_str())) {
+                            ImGui::SetClipboardText(digest.c_str());
+                            cyui::notify(message("Copied to the clipboard").c_str(), cyui::Tone::success, 2.0f);
+                        }
                         ImGui::PopTextWrapPos();
                     }
-                    if (cyui::linkText(label("Copy").c_str())) {
-                        ImGui::SetClipboardText(digest.c_str());
-                        cyui::notify(message("Copied to the clipboard").c_str(), cyui::Tone::success, 2.0f);
-                    }
-                }
+                    cyui::tooltip(message("Click to copy").c_str());
+                };
+                digest_row("SHA-256", data.sha256);
+                digest_row("SHA-1", data.sha1);
+                digest_row("MD5", data.md5);
                 cyui::property(message("Comparison").c_str());
                 if (data.comparison_available) {
                     text(data.comparison_name);
@@ -393,6 +417,37 @@ Request overview_page(WorkspaceState& state, const WorkspaceData& data) {
                 finding(cyui::Tone::info, std::string(format_name(data.executable->format)) + " " + image.architecture + " · "
                     + count_text(image.imports.size(), "import", "imports") + " · "
                     + count_text(image.libraries.size(), "library", "libraries"));
+                any = true;
+            }
+            for (const auto& indicator : data.indicators) {
+                if (indicator.score.value_or(0) < 0.6) continue;
+                finding(cyui::Tone::warning, indicator.detail);
+                any = true;
+            }
+            if (data.rule_matches && !data.rule_matches->matches.empty()) {
+                std::string list;
+                for (const auto& match : data.rule_matches->matches) {
+                    if (list.size() < 80) list += (list.empty() ? "" : ", ") + match.rule;
+                }
+                finding(cyui::Tone::warning, count_text(data.rule_matches->matches.size(), "matching rule", "matching rules")
+                    + " : " + list);
+                any = true;
+            }
+            if (data.partitions) {
+                finding(cyui::Tone::info, count_text(data.partitions->partitions.size(), "partition", "partitions") + " ("
+                    + (data.partitions->scheme == PartitionScheme::gpt ? "GPT" : "MBR") + ")");
+                any = true;
+            }
+            if (data.volume) {
+                std::size_t deleted = 0;
+                for (const auto& entry : data.volume->entries) deleted += entry.deleted;
+                finding(deleted ? cyui::Tone::warning : cyui::Tone::info, data.volume->kind + " · "
+                    + count_text(data.volume->entries.size(), "entry", "entries") + " · "
+                    + count_text(deleted, "deleted entry", "deleted entries"));
+                any = true;
+            }
+            if (!data.case_file.bookmarks.empty()) {
+                finding(cyui::Tone::neutral, count_text(data.case_file.bookmarks.size(), "bookmark", "bookmarks"));
                 any = true;
             }
             if (data.diff) {
@@ -522,43 +577,9 @@ Request hex_page(WorkspaceState& state, const WorkspaceData& data) {
     if (data.search && !data.search->complete) notice("The result reached a configured limit.");
     cyui::space(2.0f);
 
-    std::vector<HexHighlight> marks;
-    if (data.signatures) {
-        for (const auto& hit : data.signatures->hits) marks.push_back({hit.bytes.value_or(hit.signature), HexMark::artifact});
-    }
-    if (data.diff) {
-        for (const auto& hunk : data.diff->hunks) marks.push_back({hunk.left, HexMark::difference});
-    }
-    if (data.search) {
-        for (const auto& hit : data.search->hits) marks.push_back({hit, HexMark::search});
-    }
+    const auto marks = highlights(data);
     const auto command = draw_hex_view("hex", f.hex, *data.source, marks);
-    if (command == HexCommand::export_selection && state.selection()) {
-        const auto chosen = *state.selection();
-        std::string stem(data.source_name.empty() ? std::string_view("evidence") : data.source_name);
-        request = ExportRequest{{chosen}, stem + "_" + hex(chosen.offset) + ".bin"};
-    } else if (command == HexCommand::analyze_selection) {
-        f.scope_selection = true;
-        cyui::notify(message("Analyses now use the selection.").c_str(), cyui::Tone::info);
-    } else if (command == HexCommand::find_selection && state.selection()) {
-        try {
-            const auto bytes = read_bytes(*data.source, *state.selection(), 64);
-            HexPattern pattern;
-            std::string typed;
-            char pair[4];
-            for (const auto byte : bytes) {
-                pattern.push_back({byte, 0xff});
-                std::snprintf(pair, sizeof(pair), typed.empty() ? "%02X" : " %02X", static_cast<unsigned>(byte));
-                typed += pair;
-            }
-            f.pattern.fill(0);
-            std::copy_n(typed.begin(), std::min(typed.size(), f.pattern.size() - 1), f.pattern.begin());
-            f.pattern_mode = 0;
-            request = HexSearchRequest{data.source->extent(), std::move(pattern)};
-        } catch (const std::exception& error) {
-            f.pattern_error = error.what();
-        }
-    }
+    if (auto extra = handle(command, state, data); !std::holds_alternative<std::monostate>(extra)) request = std::move(extra);
     return request;
 }
 
@@ -617,11 +638,29 @@ Request artifacts_page(WorkspaceState& state, const WorkspaceData& data, std::op
                         cyui::badge(message(verification_key(hit.verification)).c_str(), verification_tone(hit.verification));
                     }
                     if (ImGui::TableSetColumnIndex(4)) cyui::textDim("%s", hit.detail.c_str());
-                    if (ImGui::TableSetColumnIndex(5) && hit.bytes) {
-                        if (ImGui::SmallButton(label("Export…").c_str())) {
+                    if (ImGui::TableSetColumnIndex(5)) {
+                        if (hit.bytes && ImGui::SmallButton(label("Export…").c_str())) {
                             std::string extension = hit.extensions.empty() ? "bin" : hit.extensions.front();
                             std::string stem(data.source_name.empty() ? std::string_view("evidence") : data.source_name);
                             request = ExportRequest{{*hit.bytes}, stem + "_" + hex(hit.bytes->offset) + "." + extension};
+                        }
+                        const cyui::ScopedDisabled busy(data.busy);
+                        if (hit.format == "zip" && hit.bytes) {
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton(label("Contents").c_str())) {
+                                request = ArchiveRequest{*hit.bytes};
+                                f.artifact_tab = 2;
+                                f.artifact_tab_request = true;
+                            }
+                        }
+                        if (hit.format == "pdf" && pdf_available()) {
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton(label("Attachments").c_str())) {
+                                const auto size = data.source->size();
+                                request = PdfRequest{{hit.offset, size - hit.offset}};
+                                f.artifact_tab = 3;
+                                f.artifact_tab_request = true;
+                            }
                         }
                     }
                 });
@@ -638,6 +677,66 @@ Request artifacts_page(WorkspaceState& state, const WorkspaceData& data, std::op
             }
             ImGui::EndChild();
             ImGui::EndTabItem();
+        }
+        const auto select = [&](int tab) {
+            if (!f.artifact_tab_request || f.artifact_tab != tab) return ImGuiTabItemFlags_None;
+            f.artifact_tab_request = false;
+            return ImGuiTabItemFlags_SetSelected;
+        };
+        if (data.archive) {
+            const auto& zip = *data.archive;
+            const auto contents = label("Contents") + " (" + std::to_string(zip.entries.size()) + ")###contents";
+            if (ImGui::BeginTabItem(contents.c_str(), nullptr, select(2))) {
+                cyui::textDim("ZIP%s  ·  %s  ·  %s", zip.zip64 ? "64" : "", hex(zip.bytes.offset).c_str(),
+                    human_size(zip.bytes.length).c_str());
+                if (zip.entries.empty()) dim("The archive is empty.");
+                const Table table("zip entries", {"Name", "Size", "Packed", "Method", "CRC-32", ""});
+                table.rows(zip.entries.size(), [&](std::size_t index) {
+                    const auto& entry = zip.entries[index];
+                    if (ImGui::TableSetColumnIndex(0) && link_row((entry.name + "##member").c_str())) reveal = entry.local_record;
+                    column(1, human_size(entry.uncompressed_size));
+                    column(2, human_size(entry.compressed.length));
+                    column(3, entry.method == 0 ? message("Stored") : entry.method == 8 ? message("Deflate")
+                        : std::to_string(entry.method));
+                    char crc[12];
+                    std::snprintf(crc, sizeof(crc), "%08X", entry.crc32);
+                    if (ImGui::TableSetColumnIndex(4)) cyui::textDim("%s", crc);
+                    const bool folder = !entry.name.empty() && entry.name.back() == '/';
+                    if (ImGui::TableSetColumnIndex(5) && !folder && ImGui::SmallButton(label("Extract…").c_str())) {
+                        ExportRequest out;
+                        const auto slash = entry.name.find_last_of("/\\");
+                        out.suggested_name = slash == std::string::npos ? entry.name : entry.name.substr(slash + 1);
+                        if (out.suggested_name.empty()) out.suggested_name = "member.bin";
+                        out.zip_entry = entry;
+                        request = std::move(out);
+                    }
+                });
+                ImGui::EndTabItem();
+            }
+        }
+        if (data.pdf) {
+            const auto& pdf = *data.pdf;
+            const auto attachments = label("Attachments") + " (" + std::to_string(pdf.attachments.size()) + ")###attachments";
+            if (ImGui::BeginTabItem(attachments.c_str(), nullptr, select(3))) {
+                cyui::textDim("PDF %s%s", pdf.version.c_str(), pdf.encrypted ? message("  ·  encrypted").c_str() : "");
+                if (pdf.attachments.empty()) dim("The document has no embedded files.");
+                const Table table("pdf attachments", {"File name", "Type", "Declared size", "Object", ""});
+                table.rows(pdf.attachments.size(), [&](std::size_t index) {
+                    const auto& attachment = pdf.attachments[index];
+                    column(0, attachment.filename.empty() ? attachment.key : attachment.filename);
+                    column(1, attachment.mime_type);
+                    column(2, attachment.declared_size ? human_size(*attachment.declared_size) : std::string("—"));
+                    column(3, std::to_string(attachment.object) + " " + std::to_string(attachment.generation));
+                    if (ImGui::TableSetColumnIndex(4) && ImGui::SmallButton(label("Extract…").c_str())) {
+                        ExportRequest out;
+                        out.suggested_name = attachment.filename.empty() ? std::string("attachment.bin") : attachment.filename;
+                        out.pdf_attachment = attachment.key;
+                        out.container = data.pdf_range;
+                        request = std::move(out);
+                    }
+                });
+                ImGui::EndTabItem();
+            }
         }
         ImGui::EndTabBar();
     }

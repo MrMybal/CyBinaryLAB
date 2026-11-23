@@ -5,7 +5,7 @@ description: Run the full analysis, examine ranges, interpret signatures and rec
 section: Guide
 parent: overview
 order: 10
-revision: 2
+revision: 3
 ---
 
 ## Run the full analysis {#summary}
@@ -34,6 +34,8 @@ The **inspector** decodes the bytes at the start of the selection as 8- to 64-bi
 
 **Strings** lists readable ASCII text with its kind (URL, path, e-mail, registry key, module); filter it and raise the minimum length to reduce noise. **Entropy** draws the entropy per window and lists the regions above 7.5 bits per byte. High entropy can come from compression or encryption, so combine it with format and structure evidence.
 
+Select **Contents** next to a validated ZIP to list its members, then **Extract…** to save one: CyBinaryLab decompresses it and checks its CRC. In builds with qpdf, **Attachments** next to a PDF lists its embedded files.
+
 With two sources open, **Compare** lists the replacements, insertions and deletions, and previews the bytes of the selected difference on both sides. Consider the offsets in both sources when reporting a change.
 
 ## Recover and inspect {#recover}
@@ -42,7 +44,17 @@ In **Carving**, enter the start offset and length of the area, or choose **Use t
 
 In **Bit planes**, choose a channel and a bit of a PNG, BMP or WAV file and select **Analyze bit plane**. The page explains each statistic; compare unusual measurements with a suitable reference.
 
+**Executable → Indicators** lists leads worth a closer look: writable and executable sections, packed code, packer names, an entry point outside the code, few imports, and imports grouped by capability such as process injection or networking. Legitimate software raises some of them too.
+
 Builds with LIEF list the sections, imports, symbols and libraries of PE, ELF and Mach-O files in **Executable**. Builds with LIEF and Capstone also decode a code section in **Disassembly**, with file offsets and virtual addresses; select **Disassemble** next to a code section to open it there.
+
+## Run YARA rules {#rules}
+
+**Rules** opens with example rules. Edit them, or choose **Load rules…** to open a `.yar` file, then **Run rules**. Matches list each rule with the strings found; click one to show its bytes. CyBinaryLab implements the common subset of YARA: text strings with `nocase`, `wide`, `ascii` and `fullword`, hex strings with wildcards and bounded jumps, `#a`, `$a at`, `$a in`, `any|all|N of`, `filesize`, `uint8/16/32` and references to earlier rules. Regular expressions, modules and `for` loops are reported as errors with their line number, never ignored.
+
+## Browse disk images {#volumes}
+
+Opening a file reads its partition table. **Volumes** lists the MBR or GPT partitions with their type, start and size; **Open files** reads a FAT12, FAT16 or FAT32 partition. For a single volume image, choose **Read a FAT file system**. The file list includes deleted entries: filter it, show **Deleted only**, click a file to see its bytes and **Export…** it. A deleted file is recovered from contiguous clusters, so check its content. NTFS, exFAT and ext4 are not read yet.
 
 ## Export evidence {#export}
 

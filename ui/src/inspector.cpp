@@ -159,6 +159,12 @@ Request inspector(WorkspaceState& state, const WorkspaceData& data) {
                     break;
                 }
             }
+            for (const auto& bookmark : data.case_file.bookmarks) {
+                if (!bookmark.bytes.contains({selection->offset, 1})) continue;
+                cyui::property(message("Bookmark").c_str());
+                text(bookmark.label);
+                break;
+            }
             std::vector<const HexAnnotation*> path;
             if (annotation_at(data.annotations, selection->offset, &path)) {
                 cyui::property(message("Inside").c_str());
@@ -197,6 +203,11 @@ Request inspector(WorkspaceState& state, const WorkspaceData& data) {
             }
         }
         ImGui::SameLine();
+        if (cyui::iconTextButton(cyui::icon::flag, label("Bookmark").c_str())) {
+            request = BookmarkRequest{BookmarkRequest::Operation::add, 0,
+                {*selection, message("Bookmark") + " " + std::to_string(data.case_file.bookmarks.size() + 1), {}}};
+        }
+        cyui::tooltip(message("Add a bookmark (Ctrl+B)").c_str());
         if (cyui::iconTextButton(cyui::icon::save, label("Export…").c_str())) {
             std::string stem(data.source_name.empty() ? std::string_view("evidence") : data.source_name);
             request = ExportRequest{{*selection}, stem + "_" + hex(selection->offset) + ".bin"};

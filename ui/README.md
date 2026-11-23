@@ -59,14 +59,17 @@ ImGui::End();
 | Page | Contenu |
 |---|---|
 | Vue d’ensemble | Identification du format, incohérence d’extension, taille et SHA‑256, état de chaque analyse, constats principaux et profil d’entropie cliquable. |
+| Dossier | Numéro de dossier, analyste, notes, signets sur des plages d’octets, chronologie et export du rapport (`HostAction::export_report`). |
 | Vue hexadécimale | Défilement continu sur toute la source (lecture des seules lignes visibles), sélection à la souris, Maj + clic et clavier, aller à un offset hexadécimal ou `#décimal`, recherche hexa à jokers, texte ou UTF‑16 avec navigation F3 / Maj+F3, surlignage des signatures, différences et correspondances, repères dans la barre de défilement et menu contextuel de copie et d’export. |
-| Artefacts | Signatures avec statut de validation, filtre, export des fichiers validés et arbre de structure. |
+| Artefacts | Signatures avec statut de validation, filtre, export des fichiers validés, arbre de structure, contenu des ZIP et pièces jointes des PDF avec extraction. |
 | Chaînes | Chaînes ASCII filtrables avec longueur minimale et catégorie (URL, chemin, e‑mail, registre, module). |
 | Entropie | Courbe cliquable, statistiques et régions à forte entropie. |
-| Exécutable | Image, base, point d’entrée, sections, imports, symboles et bibliothèques filtrables. |
+| Exécutable | Indicateurs (`assess_executable`), image, base, point d’entrée, sections, imports, symboles et bibliothèques filtrables. |
+| Règles | Éditeur de règles YARA (sous-ensemble natif), exemples fournis, chargement d’un fichier et correspondances cliquables. |
+| Volumes | Tables de partitions MBR/GPT et explorateur des volumes FAT avec filtre, entrées supprimées et export. |
 | Désassemblage | Instructions avec offset, VA, octets, mnémonique et opérandes, reprise après une limite. |
 | Comparaison | Résumé, liste des différences et aperçu octet par octet du bloc choisi. |
-| Plans de bits | Formulaire canal/bit et statistiques bit/RS commentées. |
+| Plans de bits | Formulaire canal/bit, statistiques bit/RS commentées et coefficients JPEG. |
 | Carving | Zone, taille de bloc, fichiers reconstruits avec SHA‑256 et export. |
 
 Les pages de résultats affichent une vue hexadécimale sous la liste, séparée par une poignée déplaçable : un clic sur une ligne sélectionne sa plage sans quitter la page. L’inspecteur décode la sélection en entiers 8 à 64 bits, flottants, binaire, heure Unix, date DOS, FILETIME, GUID et texte ASCII/UTF‑8/UTF‑16, et indique la section ou la structure qui la contient. Le sélecteur **Portée** de chaque page limite les analyses à la sélection.
@@ -86,13 +89,20 @@ Les vues `draw_hex_view`, `draw_artifacts_view`, `draw_triage_view`, `draw_execu
 | `AnalyzeRequest` triage | `entropy` et `find_ascii_strings` | `entropy`, `strings` |
 | `AnalyzeRequest` exécutable | `inspect_executable` | `executable`, ou `executable_note` |
 | `AnalyzeRequest` comparaison | `diff_bytes` avec la seconde source | `diff` |
-| `AnalyzeRequest` empreinte | `sha256` | `sha256` |
+| `AnalyzeRequest` empreintes | `digests` | `md5`, `sha1`, `sha256` |
 | `AnalyzeRequest` complète | Empreinte, signatures, triage puis exécutable, en file | les champs ci-dessus |
 | `DisassembleRequest` | `disassemble_section(source, executable, request.image_index, request.section_index, request.options)` | `disassembly`, avec les mêmes indices et `request.options.arm_mode` |
 | `BitPlaneRequest` | `decode_samples`, `bit_statistics` et, pour le bit 0 d’une image, `rs_statistics` | `steganalysis` |
 | `CarveRequest` | `find_fragment_headers` puis `recover_fragmented_blocks` | `fragments` |
-| `ExportRequest` | Choisir un fichier et y écrire les plages dans l’ordre | — |
-| `HostAction` | Ouvrir une source, choisir ou fermer la comparaison | — |
+| `AnalyzeRequest` partitions | `inspect_partitions` | `partitions`, `partitions_scanned` |
+| `ArchiveRequest` | `inspect_zip` | `archive` |
+| `PdfRequest` | `inspect_pdf` | `pdf`, `pdf_range` |
+| `VolumeRequest` | `inspect_fat` | `volume` |
+| `RulesRequest` | `RuleSet(source).scan(...)` | `rule_matches`, `rules_name` |
+| `JpegRequest` | `read_jpeg_coefficients` et `jpeg_coefficient_statistics` | `jpeg` |
+| `ExportRequest` | Choisir un fichier puis y écrire les plages dans l’ordre, le membre ZIP (`zip_entry`, avec contrôle du CRC) ou la pièce jointe PDF (`pdf_attachment`) | — |
+| `BookmarkRequest`, `CaseRequest` | Mettre à jour le dossier tenu par l’hôte | `case_file` |
+| `HostAction` | Ouvrir une source, choisir ou fermer la comparaison, charger des règles (`set_rules`), exporter le rapport | — |
 
 Renseigner aussi `source_name`, `identity` (formats reconnus au début de la source), `comparison` et `comparison_name`. `busy`, `activity` et `queued` décrivent l’analyse en cours ; `error` affiche le message que l’hôte choisit de publier.
 

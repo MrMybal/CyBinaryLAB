@@ -25,7 +25,7 @@ CyBinaryLab is a C++20 library and desktop workspace for file and binary forensi
 | `CyBinaryLab::UI` | Reusable [CyUI panels](ui/README.md) for hex inspection, triage, artifacts, comparison and executable analysis. |
 | `CyBinaryLabApp` and `CyBinaryLabMcp` | [Standalone workspace](app/README.md), local evidence chat and a CyToolsCore MCP server over stdio. |
 
-The engine includes signature matching, PNG/BMP/WAV and ZIP/ZIP64 carving, fragment reconstruction, wildcard hex search, value inspection, byte-level diffs, entropy and bit-plane analysis. The bundled PRONOM catalogue supports PUID and extension lookups. Full DROID matching uses a local Java and DROID installation.
+The engine includes signature matching, PNG/BMP/WAV and ZIP/ZIP64 carving, fragment reconstruction, wildcard hex search, value inspection, byte-level diffs, entropy and bit-plane analysis. It also reads MBR/GPT partition tables and FAT volumes (deleted files included), computes MD5, SHA-1 and SHA-256, runs YARA rules (a native subset) and flags suspicious executable indicators. The bundled PRONOM catalogue supports PUID and extension lookups. Full DROID matching uses a local Java and DROID installation.
 
 Enable LIEF and Capstone to inspect PE, ELF and Mach-O images and disassemble executable sections with file offsets and virtual addresses. PDF attachments and JPEG coefficient analysis also have optional backends. The [sample corpus](tests/corpus/LIRE-MOI.md) includes French test documents, a file with a changed extension and Caesar-style cipher exercises.
 

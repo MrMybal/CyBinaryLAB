@@ -29,6 +29,10 @@ add_library(CyBinaryLab
     src/jpeg.cpp
     src/process.cpp
     src/pronom.cpp
+    src/hashes.cpp
+    src/volumes.cpp
+    src/rules.cpp
+    src/assessment.cpp
     third_party/miniz/miniz_tinfl.c
     third_party/pugixml/pugixml.cpp
 )
@@ -171,6 +175,9 @@ if(CYBINARYLAB_BUILD_TESTS)
     add_executable(CyBinaryLabHexTests tests/hex_tests.cpp)
     target_link_libraries(CyBinaryLabHexTests PRIVATE CyBinaryLab::CyBinaryLab)
     add_test(NAME CyBinaryLabHexTests COMMAND CyBinaryLabHexTests)
+    add_executable(CyBinaryLabForensicsTests tests/forensics_tests.cpp)
+    target_link_libraries(CyBinaryLabForensicsTests PRIVATE CyBinaryLab::CyBinaryLab)
+    add_test(NAME CyBinaryLabForensicsTests COMMAND CyBinaryLabForensicsTests)
     add_executable(CyBinaryLabExecutableTests tests/executable_tests.cpp)
     target_link_libraries(CyBinaryLabExecutableTests PRIVATE CyBinaryLab::CyBinaryLab)
     add_test(NAME CyBinaryLabExecutableTests COMMAND CyBinaryLabExecutableTests
@@ -186,6 +193,11 @@ if(CYBINARYLAB_BUILD_TESTS)
             "${CYBINARYLAB_TEST_DROID_JAVA}" "${CYBINARYLAB_TEST_DROID_JAR}")
         set_tests_properties(CyBinaryLabDroid PROPERTIES TIMEOUT 240)
     endif()
+endif()
+
+option(CYBINARYLAB_BUILD_FUZZERS "Build the parser fuzzing targets (see tests/fuzz/README.md)" OFF)
+if(CYBINARYLAB_BUILD_FUZZERS)
+    add_subdirectory(tests/fuzz)
 endif()
 
 if(CYBINARYLAB_BUILD_APP)

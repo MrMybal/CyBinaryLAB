@@ -78,6 +78,7 @@ ImU32 mark_colour(HexMark kind) {
     case HexMark::search: return cyui::alpha(p.warning, 0.30f);
     case HexMark::artifact: return cyui::alpha(p.info, 0.14f);
     case HexMark::difference: return cyui::alpha(p.error, 0.22f);
+    case HexMark::bookmark: return cyui::alpha(p.success, 0.28f);
     }
     return cyui::alpha(p.info, 0.2f);
 }
@@ -88,6 +89,7 @@ ImU32 tick_colour(HexMark kind) {
     case HexMark::search: return p.warning;
     case HexMark::artifact: return p.info;
     case HexMark::difference: return p.error;
+    case HexMark::bookmark: return p.success;
     }
     return p.info;
 }
@@ -490,6 +492,7 @@ HexCommand draw_hex_view(const char* id, HexViewState& state, const ByteSource& 
         if (ImGui::MenuItem(label("Analyze this selection").c_str(), nullptr, false, has)) {
             command = HexCommand::analyze_selection;
         }
+        if (ImGui::MenuItem(label("Add a bookmark").c_str(), "Ctrl+B", false, has)) command = HexCommand::bookmark_selection;
         if (ImGui::MenuItem(label("Export selection…").c_str(), nullptr, false, has)) command = HexCommand::export_selection;
         ImGui::EndPopup();
     }

@@ -99,11 +99,14 @@ struct PageInfo {
 const std::array<PageInfo, page_count> pages{{
     {Page::overview, cyui::icon::home, "Overview", "EVIDENCE"},
     {Page::hex, cyui::icon::grid, "Hex view", "EVIDENCE"},
+    {Page::case_file, cyui::icon::flag, "Case", "EVIDENCE"},
     {Page::artifacts, cyui::icon::library, "Artifacts", "ANALYSIS"},
     {Page::strings, cyui::icon::rename, "Strings", "ANALYSIS"},
     {Page::entropy, cyui::icon::equalizer, "Entropy", "ANALYSIS"},
     {Page::executable, cyui::icon::tiles, "Executable", "ANALYSIS"},
     {Page::disassembly, cyui::icon::code, "Disassembly", "ANALYSIS"},
+    {Page::rules, cyui::icon::filter, "Rules", "ANALYSIS"},
+    {Page::volumes, cyui::icon::folder, "Volumes", "ADVANCED"},
     {Page::compare, cyui::icon::viewAll, "Compare", "ADVANCED"},
     {Page::bit_planes, cyui::icon::photo, "Bit planes", "ADVANCED"},
     {Page::carving, cyui::icon::crop, "Carving", "ADVANCED"},
@@ -130,9 +133,18 @@ std::string page_badge(Page page, const WorkspaceData& data) {
         return data.fragments ? count_badge(data.fragments->recoveries.size()) : std::string{};
     case Page::hex:
         return data.search ? count_badge(data.search->hits.size(), data.search->complete) : std::string{};
+    case Page::case_file: return count_badge(data.case_file.bookmarks.size());
+    case Page::rules: return data.rule_matches ? count_badge(data.rule_matches->matches.size()) : std::string{};
+    case Page::volumes:
+        if (data.volume) return data.volume->kind;
+        return data.partitions ? count_badge(data.partitions->partitions.size()) : std::string{};
     default: return {};
     }
 }
+
+} // namespace
+
+namespace detail {
 
 std::vector<HexHighlight> highlights(const WorkspaceData& data) {
     std::vector<HexHighlight> out;
@@ -144,9 +156,15 @@ std::vector<HexHighlight> highlights(const WorkspaceData& data) {
     if (data.diff) {
         for (const auto& hunk : data.diff->hunks) out.push_back({hunk.left, HexMark::difference});
     }
+    if (data.rule_matches) {
+        for (const auto& match : data.rule_matches->matches) {
+            for (const auto& hit : match.strings) out.push_back({hit.bytes, HexMark::search});
+        }
+    }
     if (data.search) {
         for (const auto& hit : data.search->hits) out.push_back({hit, HexMark::search});
     }
+    for (const auto& bookmark : data.case_file.bookmarks) out.push_back({bookmark.bytes, HexMark::bookmark});
     return out;
 }
 
@@ -162,6 +180,9 @@ Request handle(HexCommand command, WorkspaceState& state, const WorkspaceData& d
     if (!selection) return {};
     switch (command) {
     case HexCommand::export_selection: return ExportRequest{{*selection}, export_name(data, *selection)};
+    case HexCommand::bookmark_selection:
+        return BookmarkRequest{BookmarkRequest::Operation::add, 0,
+            {*selection, message("Bookmark") + " " + std::to_string(data.case_file.bookmarks.size() + 1), {}}};
     case HexCommand::analyze_selection:
         f.scope_selection = true;
         cyui::notify(message("Analyses now use the selection.").c_str(), cyui::Tone::info);
@@ -189,6 +210,10 @@ Request handle(HexCommand command, WorkspaceState& state, const WorkspaceData& d
     }
     return {};
 }
+
+} // namespace detail
+
+namespace {
 
 bool has_hex_pane(Page page) {
     return page != Page::overview && page != Page::hex && page != Page::bit_planes;
@@ -239,6 +264,9 @@ Request draw_page(WorkspaceState& state, const WorkspaceData& data, std::optiona
     case Page::compare: return split_page(state, data, reveal, compare_page);
     case Page::bit_planes: return bit_planes_page(state, data);
     case Page::carving: return split_page(state, data, reveal, carving_page);
+    case Page::case_file: return split_page(state, data, reveal, case_page);
+    case Page::rules: return split_page(state, data, reveal, rules_page);
+    case Page::volumes: return split_page(state, data, reveal, volumes_page);
     }
     return {};
 }
@@ -250,6 +278,9 @@ void reset_for_source(WorkspaceState& state, const ByteSource* source) {
     const auto encoding = f.text_encoding;
     const auto inspector_open = f.inspector_open;
     const auto split = f.split;
+    auto rules_text = std::move(f.rules_text);
+    auto rules_name = std::move(f.rules_name);
+    const auto rules_initialized = f.rules_initialized;
     const auto had_source = f.source != nullptr;
     const auto page = f.page;
     state = WorkspaceState{};
@@ -259,13 +290,16 @@ void reset_for_source(WorkspaceState& state, const ByteSource* source) {
     next.text_encoding = encoding;
     next.inspector_open = inspector_open;
     next.split = split;
+    next.rules_text = std::move(rules_text);
+    next.rules_name = std::move(rules_name);
+    next.rules_initialized = rules_initialized;
     next.page = had_source ? Page::overview : page;
 }
 
 void page_shortcuts(WorkspaceState& state) {
     constexpr ImGuiKey keys[]{ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4, ImGuiKey_5, ImGuiKey_6, ImGuiKey_7,
         ImGuiKey_8, ImGuiKey_9, ImGuiKey_0};
-    for (std::size_t i = 0; i < page_count; ++i) {
+    for (std::size_t i = 0; i < std::size(keys); ++i) {
         if (ImGui::Shortcut(ImGuiMod_Ctrl | keys[i], ImGuiInputFlags_RouteGlobal)) state.show(pages[i].page);
     }
 }
@@ -286,6 +320,13 @@ const char* page_title(Page page) {
 void WorkspaceState::reveal(Range range) noexcept {
     f_.hex.select(range);
     if (!has_hex_pane(f_.page)) f_.page = Page::hex;
+}
+
+void WorkspaceState::set_rules(std::string text, std::string name) {
+    f_.rules_text = std::move(text);
+    f_.rules_name = std::move(name);
+    f_.rules_initialized = true;
+    f_.page = Page::rules;
 }
 
 void WorkspaceState::focus_offset() noexcept {
@@ -316,9 +357,11 @@ bool draw_navigation(WorkspaceState& state, const WorkspaceData& data, bool high
             f.page = info.page;
             chosen = true;
         }
-        char shortcut[16];
-        std::snprintf(shortcut, sizeof(shortcut), "Ctrl+%zu", (i + 1) % 10);
-        cyui::tooltip((title + "  (" + shortcut + ")").c_str());
+        if (i < 10) {
+            char shortcut[16];
+            std::snprintf(shortcut, sizeof(shortcut), "Ctrl+%zu", (i + 1) % 10);
+            cyui::tooltip((title + "  (" + shortcut + ")").c_str());
+        }
     }
     return chosen;
 }

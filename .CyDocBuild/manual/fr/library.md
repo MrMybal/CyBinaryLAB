@@ -4,7 +4,7 @@ title: Intégrer la bibliothèque C++20
 description: Lier la bibliothèque, utiliser ByteSource et sélectionner les backends optionnels.
 section: Intégration
 order: 40
-sourceRevision: 1
+sourceRevision: 2
 ---
 
 ## Compiler et lier {#build}
@@ -37,6 +37,8 @@ const auto artifacts = scanner.scan(source, source.extent());
 ```
 
 Le scanner natif reconnaît les signatures et valide les structures PNG, BMP, WAV, ZIP et ZIP64 prises en charge. `inspect_zip` inventorie les entrées d’une archive. Lire ou copier une entrée vérifie son CRC. Le catalogue PRONOM fourni permet les recherches par PUID ou extension. La reconnaissance complète des signatures DROID nécessite Java et une distribution DROID locale.
+
+`digests` renvoie MD5, SHA-1 et SHA-256 en une passe. `inspect_partitions` lit les tables MBR et GPT, et `inspect_fat` liste les fichiers des volumes FAT avec leurs étendues dans la source, entrées supprimées comprises. `RuleSet` applique un sous-ensemble natif du langage YARA, et `assess_executable` transforme un exécutable inspecté en indicateurs classés. Compilez avec `-DCYBINARYLAB_BUILD_FUZZERS=ON` pour obtenir une cible de fuzzing par famille d’analyseurs.
 
 ## Activer les backends optionnels {#optional}
 

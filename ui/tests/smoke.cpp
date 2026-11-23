@@ -81,8 +81,35 @@ void smoke() {
     const std::array identity{Detection{"PNG", 0, {0, 8}, Verification::structure, Range{0, 64}, {"png"}, ""}};
     const MemorySource peer(std::span<const std::uint8_t>{});
 
+    ZipInfo zip;
+    zip.bytes = sample;
+    zip.entries.push_back({"docs/report.txt", sample, sample, 42, 0x1234abcd, 8, 0, false, sample});
+    PdfInfo pdf{"1.7", false, {{"key", "invoice.pdf", "application/pdf", 1024, 7, 0}}};
+    PartitionTable partitions{PartitionScheme::mbr, 512, {}, {{1, {0, 4096}, 1, 8, "0x0C", "FAT32", {}, true, false, false}}};
+    FatVolume volume;
+    volume.kind = "FAT32";
+    volume.entries.push_back({"/notes.txt", "notes.txt", false, true, 0x20, 5, 3, 0x5a2b6000, 0, {{8, 5}}, false});
+    const RuleScanResult rules{{{"demo", {"tag"}, {}, {{"$a", sample}}}}, true};
+    const JpegReport jpeg{8, 8, false, {1}, {std::array<JpegCoefficientStatistics, 64>{}}};
+    const std::array indicators{Finding{FindingKind::observation, "wx-section", "Section .text is writable", sample, 0.6}};
+    const std::array bookmarks{Bookmark{sample, "Header", "Looks altered"}};
+    const std::array journal{JournalEntry{"2026-11-23 10:00:00 UTC", "Evidence opened", "sample"}};
+    const std::array pronom{PronomFormat{"fmt/11", "Portable Network Graphics", "1.0", "image/png", {"png"}, true, false}};
+
     WorkspaceData data{};
     data.source = &source;
+    data.archive = &zip;
+    data.pdf = &pdf;
+    data.partitions = &partitions;
+    data.partitions_scanned = true;
+    data.volume = &volume;
+    data.rule_matches = &rules;
+    data.jpeg = &jpeg;
+    data.indicators = indicators;
+    data.pronom = pronom;
+    data.md5 = "d41d8cd98f00b204e9800998ecf8427e";
+    data.sha1 = "da39a3ee5e6b4b0d3255bfef95601890afd80709";
+    data.case_file = {"2026-0042", "Analyst", "Notes", "2026-11-23", bookmarks, journal};
     data.source_name = "evidence.txt";
     data.identity = identity;
     data.sha256 = "abc";

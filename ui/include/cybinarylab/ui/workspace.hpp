@@ -2,7 +2,13 @@
 
 #include <cybinarylab/disassembly.hpp>
 #include <cybinarylab/hex.hpp>
+#include <cybinarylab/jpeg.hpp>
+#include <cybinarylab/models.hpp>
+#include <cybinarylab/pdf.hpp>
+#include <cybinarylab/pronom.hpp>
+#include <cybinarylab/rules.hpp>
 #include <cybinarylab/steganalysis.hpp>
+#include <cybinarylab/volumes.hpp>
 
 #include <array>
 #include <cstdint>
@@ -25,7 +31,7 @@ void register_translations();
 // ---- Hex view ------------------------------------------------------------------------------
 
 // Ranges painted behind the bytes. Colours come from the CyUI palette.
-enum class HexMark { search, artifact, difference };
+enum class HexMark { search, artifact, difference, bookmark };
 
 struct HexHighlight {
     Range bytes;
@@ -33,7 +39,7 @@ struct HexHighlight {
 };
 
 // What the person asked for from the hex view's context menu.
-enum class HexCommand { none, export_selection, find_selection, analyze_selection };
+enum class HexCommand { none, export_selection, find_selection, analyze_selection, bookmark_selection };
 
 class HexViewState {
 public:
@@ -74,8 +80,9 @@ HexCommand draw_hex_view(const char* id, HexViewState& state, const ByteSource& 
 
 // ---- Requests returned to the host -------------------------------------------------------------
 
-// full queues hash, signatures, triage and (when available) executable inspection.
-enum class AnalysisKind { signatures, triage, executable, compare, full, hash };
+// full queues digests, partitions, signatures, triage and (when available) executable inspection.
+// hash computes MD5, SHA-1 and SHA-256 of the range; partitions reads an MBR or GPT.
+enum class AnalysisKind { signatures, triage, executable, compare, full, hash, partitions };
 
 struct AnalyzeRequest {
     AnalysisKind kind;
@@ -106,16 +113,69 @@ struct CarveRequest {
     Offset block_size{512};
 };
 
-// Save bytes to a file the host chooses: the extents are concatenated in order.
+// Save bytes to a file the host chooses: the extents are concatenated in order. With
+// zip_entry, the host decompresses and CRC-checks that member instead; with pdf_attachment,
+// it extracts that embedded file of the PDF in `container`.
 struct ExportRequest {
     std::vector<Range> extents;
     std::string suggested_name;
+    std::optional<ZipEntry> zip_entry;
+    std::string pdf_attachment;
+    Range container;
 };
 
-enum class HostAction { open_source, open_comparison, close_comparison };
+// List the members of the ZIP archive that starts at range.offset.
+struct ArchiveRequest {
+    Range range;
+};
+
+// List the embedded files of the PDF document in range.
+struct PdfRequest {
+    Range range;
+};
+
+// Walk the FAT file system whose boot sector starts at range.offset.
+struct VolumeRequest {
+    Range range;
+};
+
+// Run YARA-subset rules (see cybinarylab/rules.hpp) over range.
+struct RulesRequest {
+    Range range;
+    std::string source;
+    std::string name;
+};
+
+// JPEG DCT coefficient statistics of the image in range.
+struct JpegRequest {
+    Range range;
+};
+
+// An analyst's mark on a byte range, kept with the case.
+struct Bookmark {
+    Range bytes;
+    std::string label;
+    std::string note;
+};
+
+struct BookmarkRequest {
+    enum class Operation { add, update, remove } operation{};
+    std::size_t index{}; // For update and remove.
+    Bookmark bookmark;
+};
+
+// Case details typed in the Case page.
+struct CaseRequest {
+    std::string case_id;
+    std::string examiner;
+    std::string notes;
+};
+
+enum class HostAction { open_source, open_comparison, close_comparison, export_report, load_rules };
 
 using Request = std::variant<std::monostate, AnalyzeRequest, HexSearchRequest, DisassembleRequest,
-    BitPlaneRequest, CarveRequest, ExportRequest, HostAction>;
+    BitPlaneRequest, CarveRequest, ExportRequest, HostAction, ArchiveRequest, PdfRequest, VolumeRequest,
+    RulesRequest, JpegRequest, BookmarkRequest, CaseRequest>;
 
 // ---- Data the host publishes -----------------------------------------------------------------
 
@@ -133,11 +193,37 @@ struct SteganalysisReport {
     std::optional<RsStatistics> rs;
 };
 
+struct JpegReport {
+    std::uint32_t width{};
+    std::uint32_t height{};
+    bool progressive{};
+    std::vector<int> component_ids;
+    std::vector<std::array<JpegCoefficientStatistics, 64>> statistics; // One per component.
+};
+
+struct JournalEntry {
+    std::string time;   // UTC, ISO 8601.
+    std::string action;
+    std::string detail;
+};
+
+struct CaseData {
+    std::string_view case_id;
+    std::string_view examiner;
+    std::string_view notes;
+    std::string_view opened;              // When the evidence was first opened in this case.
+    std::span<const Bookmark> bookmarks;
+    std::span<const JournalEntry> journal;
+};
+
 struct WorkspaceData {
     const ByteSource* source{};
     std::string_view source_name;               // Display name of the primary evidence.
     std::span<const Detection> identity;        // Formats recognized at the start of the source.
     std::string_view sha256;                    // Empty until computed.
+    std::string_view md5;
+    std::string_view sha1;
+    std::span<const PronomFormat> pronom;       // PRONOM formats matching the identified format.
     const HexSearchResult* search{};
     const ScanResult* signatures{};
     std::span<const HexAnnotation> annotations;
@@ -147,6 +233,17 @@ struct WorkspaceData {
     const SteganalysisReport* steganalysis{};
     const ExecutableInfo* executable{};
     std::string_view executable_note;           // Why there is no executable metadata, when known.
+    std::span<const Finding> indicators;        // assess_executable results.
+    const ZipInfo* archive{};                   // Members of the ZIP opened from Artifacts.
+    const PdfInfo* pdf{};
+    Range pdf_range;
+    const PartitionTable* partitions{};
+    bool partitions_scanned{};                  // True once inspect_partitions ran, even with no table.
+    const FatVolume* volume{};
+    const RuleScanResult* rule_matches{};
+    std::string_view rules_name;
+    const JpegReport* jpeg{};
+    CaseData case_file;
     DisassemblyPage disassembly;
     const DiffResult* diff{};
     const ByteSource* comparison{};
@@ -160,8 +257,11 @@ struct WorkspaceData {
 
 // ---- Workspace -------------------------------------------------------------------------------
 
-enum class Page { overview, hex, artifacts, strings, entropy, executable, disassembly, compare, bit_planes, carving };
-inline constexpr std::size_t page_count = 10;
+enum class Page {
+    overview, hex, case_file, artifacts, strings, entropy, executable, disassembly, rules, volumes, compare,
+    bit_planes, carving
+};
+inline constexpr std::size_t page_count = 13;
 
 [[nodiscard]] const char* page_title(Page page); // Translated.
 
@@ -177,6 +277,8 @@ public:
     [[nodiscard]] bool scoped() const noexcept { return f_.scope_selection; }
     void focus_offset() noexcept;
     void focus_search() noexcept;
+    // Replaces the rule text of the Rules page, for example with a file the host loaded.
+    void set_rules(std::string text, std::string name);
     [[nodiscard]] bool inspector_visible() const noexcept { return f_.inspector_open; }
     void show_inspector(bool visible) noexcept { f_.inspector_open = visible; }
     // Forces a reset on the next draw, for hosts that may reuse a source address for new evidence.
@@ -239,6 +341,27 @@ private:
         Offset carve_length{};
         int carve_block{};
         bool carve_initialized{};
+        // Archive, PDF, volume and rules.
+        int artifact_tab{};
+        bool artifact_tab_request{};
+        std::array<char, 128> volume_filter{};
+        bool deleted_only{};
+        std::string rules_text;
+        std::string rules_name;
+        bool rules_initialized{};
+        int indicator_tab{};
+        int jpeg_component{};
+        // Case.
+        std::optional<std::size_t> bookmark;
+        std::size_t bookmark_seen{~std::size_t{0}};
+        std::string bookmark_label;
+        std::string bookmark_note;
+        std::string case_id;
+        std::string examiner;
+        std::string notes;
+        bool case_loaded{};
+        int case_tab{};
+        std::string case_seen;
     } f_;
 };
 

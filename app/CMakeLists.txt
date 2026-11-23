@@ -98,7 +98,7 @@ endif()
 
 set(backends "${CYBINARYLAB_UI_CYUI_SOURCE_DIR}/third_party/imgui-sdl3")
 function(cybinarylab_desktop target)
-    add_executable(${target} WIN32 src/main.cpp src/session.cpp
+    add_executable(${target} WIN32 src/main.cpp src/session.cpp src/case_file.cpp
         "${backends}/imgui_impl_sdl3.cpp" "${backends}/imgui_impl_sdlrenderer3.cpp")
     target_include_directories(${target} PRIVATE "${backends}")
     target_link_libraries(${target} PRIVATE CyBinaryLab::UI ${cybinarylab_sdl} CyTools::Communication)
@@ -114,6 +114,12 @@ add_custom_target(CyBinaryLabManual
         "$<TARGET_FILE_DIR:CyBinaryLabApp>/Documentation"
     VERBATIM)
 add_dependencies(CyBinaryLabApp CyBinaryLabManual)
+# The PRONOM catalogue next to the executable, as installed in bin/pronom.
+add_custom_target(CyBinaryLabPronom
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/pronom"
+        "$<TARGET_FILE_DIR:CyBinaryLabApp>/pronom"
+    VERBATIM)
+add_dependencies(CyBinaryLabApp CyBinaryLabPronom)
 
 add_executable(CyBinaryLabMcp src/mcp_main.cpp)
 target_link_libraries(CyBinaryLabMcp PRIVATE CyBinaryLabEvidenceMcp)
@@ -130,7 +136,7 @@ if(CYBINARYLAB_BUILD_TESTS)
     add_test(NAME CyBinaryLabDesktopSmoke COMMAND CyBinaryLabDesktopSmoke
         "${PROJECT_SOURCE_DIR}/tests/fixtures/executable/sample-pe.bin")
     set_tests_properties(CyBinaryLabDesktopSmoke PROPERTIES TIMEOUT 30
-        ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
+        ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software;CYBINARYLAB_SMOKE_REPORT=${CMAKE_CURRENT_BINARY_DIR}/smoke-report.html")
 endif()
 
 foreach(target IN LISTS app_targets)
@@ -150,6 +156,7 @@ endforeach()
 
 install(TARGETS CyBinaryLabApp CyBinaryLabMcp RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/Documentation/" DESTINATION "${CMAKE_INSTALL_BINDIR}/Documentation")
+install(DIRECTORY "${PROJECT_SOURCE_DIR}/data/pronom/" DESTINATION "${CMAKE_INSTALL_BINDIR}/pronom")
 if(WIN32)
     install(FILES $<TARGET_RUNTIME_DLLS:CyBinaryLabApp> $<TARGET_RUNTIME_DLLS:CyBinaryLabMcp>
         DESTINATION "${CMAKE_INSTALL_BINDIR}")

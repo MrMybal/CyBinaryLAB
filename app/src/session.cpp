@@ -8,6 +8,13 @@
 #include <utility>
 
 namespace cybinarylab::app {
+namespace {
+
+std::string plural(std::size_t count, const char* one, const char* many) {
+    return std::to_string(count) + " " + (count == 1 ? one : many);
+}
+
+} // namespace
 
 void Session::open(const std::filesystem::path& path, bool comparison) {
     if (!std::filesystem::is_regular_file(path)) throw Error(ErrorCode::io, "Select a regular file");
@@ -19,6 +26,7 @@ void Session::open(const std::filesystem::path& path, bool comparison) {
         // Only work that reads the comparison is stale: analyses of the evidence keep running.
         drop_jobs(Kind::comparison);
         comparison_ = std::move(next);
+        events_.emplace_back("Comparison opened", path.filename().string());
         return;
     }
     drop_jobs(Kind::primary);
@@ -26,7 +34,13 @@ void Session::open(const std::filesystem::path& path, bool comparison) {
     ++source_revision_;
     source_ = std::move(next);
     identity_.clear();
-    sha256_.clear();
+    digests_ = {};
+    partitions_.reset();
+    volume_.reset();
+    archive_.reset();
+    pdf_.reset();
+    rules_.reset();
+    jpeg_.reset();
     search_.reset();
     artifacts_.reset();
     triage_.reset();
@@ -34,9 +48,11 @@ void Session::open(const std::filesystem::path& path, bool comparison) {
     decode_.reset();
     samples_.reset();
     fragments_.reset();
+    events_.clear();
     enqueue("Identifying the format", [](const ByteSource& bytes, std::stop_token stop) -> Result {
         return Identity{SignatureScanner{}.identify(bytes, bytes.extent(), {}, stop)};
     });
+    queue_analysis(ui::AnalysisKind::partitions, source_.bytes->extent());
     if (source_.bytes->size() <= automatic_hash_limit) queue_analysis(ui::AnalysisKind::hash, source_.bytes->extent());
 }
 
@@ -86,8 +102,18 @@ void Session::start_next() {
 void Session::queue_analysis(ui::AnalysisKind kind, Range range, bool tolerant) {
     switch (kind) {
     case ui::AnalysisKind::hash:
-        enqueue("Computing SHA-256", [range](const ByteSource& bytes, std::stop_token stop) -> Result {
-            return Hash{sha256(bytes, range, stop)};
+        enqueue("Computing digests", [range](const ByteSource& bytes, std::stop_token stop) -> Result {
+            return Hash{cybinarylab::digests(bytes, range, stop)};
+        });
+        break;
+    case ui::AnalysisKind::partitions:
+        enqueue("Reading the partition table", [range](const ByteSource& bytes, std::stop_token stop) -> Result {
+            try {
+                return Partitions{inspect_partitions(bytes, range, 512, stop)};
+            } catch (const Error& error) {
+                if (error.code() == ErrorCode::cancelled) throw;
+                return Partitions{}; // A damaged table is reported as none; the hex view shows why.
+            }
         });
         break;
     case ui::AnalysisKind::signatures:
@@ -113,13 +139,15 @@ void Session::queue_analysis(ui::AnalysisKind kind, Range range, bool tolerant) 
         if (!lief_available()) break;
         enqueue("Inspecting the executable", [range, tolerant](const ByteSource& bytes, std::stop_token stop) -> Result {
             try {
-                return Executable{std::make_shared<ExecutableInfo>(inspect_executable(bytes, range, {}, stop)), {}};
+                auto info = std::make_shared<ExecutableInfo>(inspect_executable(bytes, range, {}, stop));
+                auto indicators = assess_executable(bytes, *info, stop);
+                return Executable{std::move(info), {}, std::move(indicators)};
             } catch (const Error& error) {
                 if (!tolerant || error.code() == ErrorCode::cancelled) throw;
                 if (error.code() == ErrorCode::invalid_format || error.code() == ErrorCode::unsupported) {
-                    return Executable{nullptr, "Not a PE, ELF or Mach-O executable."};
+                    return Executable{nullptr, "Not a PE, ELF or Mach-O executable.", {}};
                 }
-                return Executable{nullptr, error.what()};
+                return Executable{nullptr, error.what(), {}};
             }
         });
         break;
@@ -136,10 +164,11 @@ void Session::queue_analysis(ui::AnalysisKind kind, Range range, bool tolerant) 
         }
         break;
     case ui::AnalysisKind::full:
-        if (sha256_.empty() && std::ranges::none_of(queue_, [](const Job& job) { return job.label == "Computing SHA-256"; })
-            && activity_ != "Computing SHA-256") {
+        if (digests_.sha256.empty() && std::ranges::none_of(queue_, [](const Job& job) { return job.label == "Computing digests"; })
+            && activity_ != "Computing digests") {
             queue_analysis(ui::AnalysisKind::hash, source_.bytes->extent());
         }
+        if (!partitions_) queue_analysis(ui::AnalysisKind::partitions, source_.bytes->extent());
         queue_analysis(ui::AnalysisKind::signatures, range);
         queue_analysis(ui::AnalysisKind::triage, range);
         queue_analysis(ui::AnalysisKind::executable, range, true);
@@ -190,6 +219,39 @@ void Session::submit(ui::Request request) {
             }
             return recover_fragmented_blocks(bytes, request.area, headers.hits.front(), request.block_size, {}, stop);
         });
+    } else if (auto* archive = std::get_if<ui::ArchiveRequest>(&request)) {
+        enqueue("Listing the archive", [range = archive->range](const ByteSource& bytes, std::stop_token stop) -> Result {
+            return Archive{inspect_zip(bytes, range, {}, stop)};
+        });
+    } else if (auto* pdf = std::get_if<ui::PdfRequest>(&request)) {
+        enqueue("Reading the PDF", [range = pdf->range](const ByteSource& bytes, std::stop_token stop) -> Result {
+            return Pdf{inspect_pdf(bytes, range, {}, stop), range};
+        });
+    } else if (auto* volume = std::get_if<ui::VolumeRequest>(&request)) {
+        enqueue("Reading the file system", [range = volume->range](const ByteSource& bytes, std::stop_token stop) -> Result {
+            return Volume{inspect_fat(bytes, range, {}, stop)};
+        });
+    } else if (auto* rules = std::get_if<ui::RulesRequest>(&request)) {
+        // Parse now, so a syntax error is reported at once instead of after the queue.
+        try {
+            RuleSet set(rules->source);
+            enqueue("Running rules", [set = std::move(set), range = rules->range, name = rules->name]
+                (const ByteSource& bytes, std::stop_token stop) -> Result {
+                return Rules{set.scan(bytes, range, {}, stop), name};
+            });
+        } catch (const Error& error) {
+            report_error(error.what());
+        }
+    } else if (auto* jpeg = std::get_if<ui::JpegRequest>(&request)) {
+        enqueue("Reading JPEG coefficients", [range = jpeg->range](const ByteSource& bytes, std::stop_token stop) -> Result {
+            const auto coefficients = read_jpeg_coefficients(bytes, range, {}, stop);
+            ui::JpegReport report{coefficients.width, coefficients.height, coefficients.progressive, {}, {}};
+            for (const auto& component : coefficients.components) {
+                report.component_ids.push_back(component.id);
+                report.statistics.push_back(jpeg_coefficient_statistics(component, stop));
+            }
+            return report;
+        });
     }
 }
 
@@ -202,7 +264,15 @@ void Session::export_to(ui::ExportRequest request, std::filesystem::path destina
             {
                 std::ofstream out(staged, std::ios::binary | std::ios::trunc);
                 if (!out) throw Error(ErrorCode::io, "Cannot write the exported file");
-                for (const auto& extent : request.extents) copy_bytes(bytes, extent, out, stop);
+                if (request.zip_entry) {
+                    // Decompressed and CRC-checked; the staged file is discarded on mismatch.
+                    copy_zip_entry(bytes, *request.zip_entry, out, std::max<Offset>(request.zip_entry->uncompressed_size, 1), stop);
+                } else if (!request.pdf_attachment.empty()) {
+                    const auto data = read_pdf_attachment(bytes, request.container, request.pdf_attachment, {}, stop);
+                    out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+                } else {
+                    for (const auto& extent : request.extents) copy_bytes(bytes, extent, out, stop);
+                }
                 out.flush();
                 if (!out) throw Error(ErrorCode::io, "Cannot write the exported file");
             }
@@ -212,7 +282,8 @@ void Session::export_to(ui::ExportRequest request, std::filesystem::path destina
             std::filesystem::remove(staged, ignored);
             throw;
         }
-        return Exported{destination};
+        const FileSource written(destination);
+        return Exported{destination, sha256(written, written.extent(), stop)};
     });
 }
 
@@ -225,29 +296,70 @@ void Session::poll() {
     if (!worker_ || result_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
     const bool cancelled = worker_->get_stop_token().stop_requested();
     worker_.reset();
-    activity_.clear();
+    const auto activity = std::exchange(activity_, {});
     try {
         auto result = result_.get();
         if (!cancelled) {
             std::visit([&](auto&& value) {
                 using T = std::decay_t<decltype(value)>;
-                if constexpr (std::is_same_v<T, HexSearchResult>) search_ = std::move(value);
-                else if constexpr (std::is_same_v<T, Artifacts>) artifacts_ = std::move(value);
-                else if constexpr (std::is_same_v<T, Triage>) triage_ = std::move(value);
-                else if constexpr (std::is_same_v<T, Executable>) {
+                if constexpr (std::is_same_v<T, HexSearchResult>) {
+                    events_.emplace_back("Search", plural(value.hits.size(), "match", "matches"));
+                    search_ = std::move(value);
+                } else if constexpr (std::is_same_v<T, Artifacts>) {
+                    const auto validated = std::ranges::count_if(value.scan.hits,
+                        [](const Detection& hit) { return hit.verification == Verification::structure; });
+                    events_.emplace_back("Signature scan", plural(value.scan.hits.size(), "signature", "signatures") + ", "
+                        + std::to_string(validated) + " validated");
+                    artifacts_ = std::move(value);
+                } else if constexpr (std::is_same_v<T, Triage>) {
+                    events_.emplace_back("Strings and entropy", plural(value.strings.hits.size(), "string", "strings"));
+                    triage_ = std::move(value);
+                } else if constexpr (std::is_same_v<T, Executable>) {
+                    if (value.info && !value.info->images.empty()) {
+                        events_.emplace_back("Executable inspection", value.info->images.front().architecture + ", "
+                            + plural(value.indicators.size(), "indicator", "indicators"));
+                    }
                     executable_ = std::move(value);
                     decode_.reset();
                 } else if constexpr (std::is_same_v<T, Decode>) decode_ = std::move(value);
-                else if constexpr (std::is_same_v<T, DiffResult>) diff_ = std::move(value);
-                else if constexpr (std::is_same_v<T, SamplesReport>) {
+                else if constexpr (std::is_same_v<T, DiffResult>) {
+                    events_.emplace_back("Comparison", plural(value.hunks.size(), "difference", "differences"));
+                    diff_ = std::move(value);
+                } else if constexpr (std::is_same_v<T, SamplesReport>) {
                     samples_ = std::move(value);
                     samples_->report.channel = samples_->channel;
-                } else if constexpr (std::is_same_v<T, FragmentSearch>) fragments_ = std::move(value);
-                else if constexpr (std::is_same_v<T, Identity>) identity_ = std::move(value.formats);
-                else if constexpr (std::is_same_v<T, Hash>) sha256_ = std::move(value.sha256);
-                else if constexpr (std::is_same_v<T, Exported>) {
+                } else if constexpr (std::is_same_v<T, FragmentSearch>) {
+                    events_.emplace_back("Carving", plural(value.recoveries.size(), "recovered file", "recovered files"));
+                    fragments_ = std::move(value);
+                } else if constexpr (std::is_same_v<T, Identity>) identity_ = std::move(value.formats);
+                else if constexpr (std::is_same_v<T, Hash>) {
+                    if (value.digests.sha256.size() == 64 && activity == "Computing digests") {
+                        events_.emplace_back("Digests", "SHA-256 " + value.digests.sha256);
+                    }
+                    digests_ = std::move(value.digests);
+                } else if constexpr (std::is_same_v<T, Exported>) {
+                    events_.emplace_back("Export", value.path.string() + " (SHA-256 " + value.sha256 + ")");
                     exported_ = std::move(value.path);
                     ++export_serial_;
+                } else if constexpr (std::is_same_v<T, Partitions>) {
+                    if (value.table) {
+                        events_.emplace_back("Partition table", plural(value.table->partitions.size(), "partition", "partitions"));
+                    }
+                    partitions_ = std::move(value);
+                } else if constexpr (std::is_same_v<T, Volume>) {
+                    events_.emplace_back("File system", value.volume.kind + ", " + plural(value.volume.entries.size(), "entry", "entries"));
+                    volume_ = std::move(value.volume);
+                } else if constexpr (std::is_same_v<T, Archive>) {
+                    archive_ = std::move(value.zip);
+                } else if constexpr (std::is_same_v<T, Pdf>) {
+                    pdf_ = std::move(value);
+                } else if constexpr (std::is_same_v<T, Rules>) {
+                    std::string names;
+                    for (const auto& match : value.result.matches) names += (names.empty() ? "" : ", ") + match.rule;
+                    events_.emplace_back("Rules", value.name + ": " + (names.empty() ? std::string("no match") : names));
+                    rules_ = std::move(value);
+                } else if constexpr (std::is_same_v<T, ui::JpegReport>) {
+                    jpeg_ = std::move(value);
                 }
             }, std::move(result));
         }
@@ -261,7 +373,9 @@ ui::WorkspaceData Session::view() const {
     ui::WorkspaceData out{};
     out.source = source_.bytes.get();
     out.identity = identity_;
-    out.sha256 = sha256_;
+    out.sha256 = digests_.sha256;
+    out.sha1 = digests_.sha1;
+    out.md5 = digests_.md5;
     if (search_) out.search = &*search_;
     if (artifacts_) {
         out.signatures = &artifacts_->scan;
@@ -280,6 +394,20 @@ ui::WorkspaceData Session::view() const {
     if (fragments_) out.fragments = &*fragments_;
     out.executable = executable_.info.get();
     out.executable_note = executable_.note;
+    out.indicators = executable_.indicators;
+    if (archive_) out.archive = &*archive_;
+    if (pdf_) {
+        out.pdf = &pdf_->info;
+        out.pdf_range = pdf_->range;
+    }
+    out.partitions_scanned = partitions_.has_value();
+    if (partitions_ && partitions_->table) out.partitions = &*partitions_->table;
+    if (volume_) out.volume = &*volume_;
+    if (rules_) {
+        out.rule_matches = &rules_->result;
+        out.rules_name = rules_->name;
+    }
+    if (jpeg_) out.jpeg = &*jpeg_;
     out.comparison = comparison_.bytes.get();
     out.comparison_available = comparison_.bytes != nullptr;
     out.busy = worker_.has_value();

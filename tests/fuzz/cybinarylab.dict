@@ -1,0 +1,69 @@
+# libFuzzer dictionary shared by the CyBinaryLab harnesses (-dict=cybinarylab.dict).
+
+# PNG
+png_magic="\x89PNG\x0d\x0a\x1a\x0a"
+png_ihdr="IHDR"
+png_idat="IDAT"
+png_iend="IEND"
+png_plte="PLTE"
+png_text="tEXt"
+png_ihdr_len="\x00\x00\x00\x0d"
+zlib_header="\x78\x01"
+zlib_header_default="\x78\x9c"
+
+# BMP
+bmp_magic="BM"
+bmp_dib40="\x28\x00\x00\x00"
+bmp_dib108="\x6c\x00\x00\x00"
+bmp_dib124="\x7c\x00\x00\x00"
+
+# RIFF / WAVE
+riff="RIFF"
+wave="WAVE"
+wave_fmt="fmt "
+wave_data="data"
+wave_list="LIST"
+
+# ZIP / ZIP64
+zip_local="PK\x03\x04"
+zip_central="PK\x01\x02"
+zip_end="PK\x05\x06"
+zip_descriptor="PK\x07\x08"
+zip64_end="PK\x06\x06"
+zip64_locator="PK\x06\x07"
+zip_signature="PK\x05\x05"
+zip64_extra="\x01\x00\x18\x00"
+zip64_local_extra="\x01\x00\x10\x00"
+max16="\xff\xff"
+max32="\xff\xff\xff\xff"
+office_types="[Content_Types].xml"
+office_rels="_rels/.rels"
+office_word="word/document.xml"
+
+# Other signatures recognized by the scanner
+pdf="%PDF-"
+jpeg="\xff\xd8\xff"
+elf="\x7fELF"
+mz="MZ"
+pe="PE\x00\x00"
+gif87="GIF87a"
+gif89="GIF89a"
+gzip="\x1f\x8b\x08"
+sevenzip="7z\xbc\xaf\x27\x1c"
+rar4="Rar!\x1a\x07\x00"
+rar5="Rar!\x1a\x07\x01\x00"
+ole="\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+custom_rule="\xca\xfe\xba\xbe"
+
+# Mach-O
+macho64="\xcf\xfa\xed\xfe"
+macho32="\xce\xfa\xed\xfe"
+fat="\xca\xfe\xba\xbe"
+
+# Hex patterns and text
+hex_wild="??"
+hex_nibble="?A"
+utf16le_bom="\xff\xfe"
+utf16be_bom="\xfe\xff"
+surrogate_high_le="\x3d\xd8"
+surrogate_low_le="\x00\xde"

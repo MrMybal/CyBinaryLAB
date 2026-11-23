@@ -5,7 +5,7 @@ description: Lancer l’analyse complète, examiner des plages, interpréter les
 section: Guide
 parent: overview
 order: 10
-sourceRevision: 2
+sourceRevision: 3
 ---
 
 ## Lancer l’analyse complète {#summary}
@@ -34,6 +34,8 @@ L’**inspecteur** décode les octets au début de la sélection en entiers de 8
 
 **Chaînes** liste le texte ASCII lisible avec son type (URL, chemin, e-mail, clé de registre, module) ; filtrez-le et augmentez la longueur minimale pour réduire le bruit. **Entropie** trace l’entropie par fenêtre et liste les régions au-dessus de 7,5 bits par octet. Une entropie élevée peut venir de la compression ou du chiffrement : croisez-la avec le format et la structure.
 
+Choisissez **Contenu** à côté d’un ZIP validé pour lister ses membres, puis **Extraire…** pour en enregistrer un : CyBinaryLab le décompresse et vérifie son CRC. Dans les compilations avec qpdf, **Pièces jointes** à côté d’un PDF liste ses fichiers intégrés.
+
 Avec deux sources ouvertes, **Comparaison** liste les remplacements, insertions et suppressions, et affiche côte à côte les octets de la différence choisie. Tenez compte des offsets dans les deux sources lorsque vous signalez une modification.
 
 ## Récupérer et inspecter {#recover}
@@ -42,7 +44,17 @@ Dans **Carving**, saisissez l’offset de départ et la longueur de la zone, ou 
 
 Dans **Plans de bits**, choisissez un canal et un bit d’un fichier PNG, BMP ou WAV puis **Analyser le plan de bits**. La page explique chaque statistique ; comparez les mesures inhabituelles avec une référence adaptée.
 
+**Exécutable → Indicateurs** liste des pistes à examiner : sections inscriptibles et exécutables, code compressé, noms de packers, point d’entrée hors du code, peu d’imports et imports regroupés par capacité, comme l’injection de processus ou le réseau. Des logiciels légitimes en déclenchent aussi certaines.
+
 Les compilations avec LIEF listent les sections, imports, symboles et bibliothèques des fichiers PE, ELF et Mach-O dans **Exécutable**. Avec LIEF et Capstone, **Désassemblage** décode aussi une section de code, avec offsets de fichier et adresses virtuelles ; choisissez **Désassembler** à côté d’une section de code pour l’y ouvrir.
+
+## Appliquer des règles YARA {#rules}
+
+**Règles** s’ouvre sur des règles d’exemple. Modifiez-les, ou choisissez **Charger des règles…** pour ouvrir un fichier `.yar`, puis **Appliquer les règles**. Les correspondances listent chaque règle avec les chaînes trouvées ; cliquez-en une pour afficher ses octets. CyBinaryLab implémente le sous-ensemble courant de YARA : chaînes texte avec `nocase`, `wide`, `ascii` et `fullword`, chaînes hexadécimales avec jokers et sauts bornés, `#a`, `$a at`, `$a in`, `any|all|N of`, `filesize`, `uint8/16/32` et références à des règles précédentes. Les expressions régulières, les modules et les boucles `for` sont signalés comme erreurs avec leur numéro de ligne, jamais ignorés.
+
+## Parcourir une image disque {#volumes}
+
+L’ouverture d’un fichier lit sa table de partitions. **Volumes** liste les partitions MBR ou GPT avec leur type, leur début et leur taille ; **Ouvrir les fichiers** lit une partition FAT12, FAT16 ou FAT32. Pour l’image d’un volume seul, choisissez **Lire un système de fichiers FAT**. La liste des fichiers comprend les entrées supprimées : filtrez-la, affichez **Supprimés uniquement**, cliquez sur un fichier pour voir ses octets et **Exportez**-le. Un fichier supprimé est récupéré à partir de clusters contigus : vérifiez son contenu. NTFS, exFAT et ext4 ne sont pas encore lus.
 
 ## Exporter une preuve {#export}
 

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cybinarylab/ui/workspace.hpp>
+#include <cybinarylab/assessment.hpp>
+#include <cybinarylab/hashes.hpp>
 
 #include <deque>
 #include <functional>
@@ -46,6 +48,11 @@ public:
     // Increases with every completed export; exported() is its destination.
     [[nodiscard]] std::uint64_t export_serial() const noexcept { return export_serial_; }
     [[nodiscard]] const std::filesystem::path& exported() const noexcept { return exported_; }
+    [[nodiscard]] const Digests& digests() const noexcept { return digests_; }
+    [[nodiscard]] const std::vector<Detection>& identity() const noexcept { return identity_; }
+
+    // What finished since the last call, for the case timeline: {action, detail}, in English.
+    std::vector<std::pair<std::string, std::string>> take_events() { return std::exchange(events_, {}); }
 
 private:
     struct Artifacts {
@@ -67,18 +74,37 @@ private:
     struct Executable {
         std::shared_ptr<const ExecutableInfo> info;
         std::string note; // Why there is no metadata, for a tolerant (full analysis) run.
+        std::vector<Finding> indicators;
     };
     struct Identity {
         std::vector<Detection> formats;
     };
     struct Hash {
-        std::string sha256;
+        Digests digests;
     };
     struct Exported {
         std::filesystem::path path;
+        std::string sha256;
+    };
+    struct Partitions {
+        std::optional<PartitionTable> table;
+    };
+    struct Volume {
+        FatVolume volume;
+    };
+    struct Archive {
+        ZipInfo zip;
+    };
+    struct Pdf {
+        PdfInfo info;
+        Range range;
+    };
+    struct Rules {
+        RuleScanResult result;
+        std::string name;
     };
     using Result = std::variant<HexSearchResult, Artifacts, Triage, Executable, Decode, DiffResult,
-        SamplesReport, FragmentSearch, Identity, Hash, Exported>;
+        SamplesReport, FragmentSearch, Identity, Hash, Exported, Partitions, Volume, Archive, Pdf, Rules, ui::JpegReport>;
     using Work = std::function<Result(const ByteSource&, std::stop_token)>;
     enum class Kind { primary, comparison };
     struct Job {
@@ -97,7 +123,14 @@ private:
     std::uint64_t evidence_revision_{};
     std::uint64_t source_revision_{};
     std::vector<Detection> identity_;
-    std::string sha256_;
+    Digests digests_;
+    std::optional<Partitions> partitions_;
+    std::optional<FatVolume> volume_;
+    std::optional<ZipInfo> archive_;
+    std::optional<Pdf> pdf_;
+    std::optional<Rules> rules_;
+    std::optional<ui::JpegReport> jpeg_;
+    std::vector<std::pair<std::string, std::string>> events_;
     std::optional<HexSearchResult> search_;
     std::optional<Artifacts> artifacts_;
     std::optional<Triage> triage_;
