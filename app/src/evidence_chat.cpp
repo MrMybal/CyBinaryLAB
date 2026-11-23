@@ -145,7 +145,9 @@ void EvidenceChat::poll(const Session& session) {
             auto found = history_job_.get();
             if (current) {
                 std::erase_if(found.entries, [](const SavedChat& chat) { return provider_index(chat.provider) < 0; });
-                if (!history_ && !found.entries.empty()) {
+                // Resume the latest conversation, unless the person already typed connection details.
+                const bool typed = model_.front() != '\0' || api_key_.front() != '\0';
+                if (!history_ && !found.entries.empty() && !typed) {
                     selected_history_id_ = found.entries.front().id;
                     select_provider(provider_index(found.entries.front().provider));
                 }

@@ -54,30 +54,46 @@ if (ImGui::Begin("Evidence")) {
 ImGui::End();
 ```
 
-`draw_workspace` regroupe les vues. L’hôte peut aussi intégrer séparément `draw_hex_view`, `draw_artifacts_view`, `draw_triage_view`, `draw_executable_view`, `draw_disassembly_view` et `draw_diff_view`. Les lignes sélectionnables des vues de résultats indiquent leur plage dans la source. `WorkspaceState::reveal(range)` ouvre la vue hexadécimale sur une plage fournie par l’hôte. Dans la grille, Maj + clic étend la sélection.
+`draw_workspace` dessine l’espace de travail complet dans la fenêtre de l’hôte : une liste de pages à gauche, la page courante au centre et un inspecteur de sélection à droite. `WorkspaceLayout{.navigation = false}` retire la liste de pages pour un hôte qui la place dans sa propre barre latérale CyUI avec `draw_navigation(state, data)`. `WorkspaceLayout{.inspector = false}` retire l’inspecteur. `Ctrl+1` à `Ctrl+0` changent de page.
 
-| Vue | Contenu |
+| Page | Contenu |
 |---|---|
-| Hexadécimal | Octets et ASCII par pages de 256 octets, navigation sur offsets 64 bits, recherche à jokers et inspecteur entier/flottant avec ordre des octets. |
-| Artefacts | Signatures, carving contigu, niveau de validation, annotations et plages des reconstructions fragmentées fournies. |
-| Triage | Fenêtres d’entropie, chaînes ASCII et résultats bit/RS de stéganalyse fournis. |
-| Exécutable | Sélection de l’architecture pour un Mach-O universel, sections, imports, symboles et plages fichier/VA. |
-| Désassemblage | Octets exacts, offset, VA, mnémonique et opérandes par instruction, avec reprise après une limite. |
-| Comparaison | Insertions, suppressions et remplacements avec les plages des deux sources. |
+| Vue d’ensemble | Identification du format, incohérence d’extension, taille et SHA‑256, état de chaque analyse, constats principaux et profil d’entropie cliquable. |
+| Vue hexadécimale | Défilement continu sur toute la source (lecture des seules lignes visibles), sélection à la souris, Maj + clic et clavier, aller à un offset hexadécimal ou `#décimal`, recherche hexa à jokers, texte ou UTF‑16 avec navigation F3 / Maj+F3, surlignage des signatures, différences et correspondances, repères dans la barre de défilement et menu contextuel de copie et d’export. |
+| Artefacts | Signatures avec statut de validation, filtre, export des fichiers validés et arbre de structure. |
+| Chaînes | Chaînes ASCII filtrables avec longueur minimale et catégorie (URL, chemin, e‑mail, registre, module). |
+| Entropie | Courbe cliquable, statistiques et régions à forte entropie. |
+| Exécutable | Image, base, point d’entrée, sections, imports, symboles et bibliothèques filtrables. |
+| Désassemblage | Instructions avec offset, VA, octets, mnémonique et opérandes, reprise après une limite. |
+| Comparaison | Résumé, liste des différences et aperçu octet par octet du bloc choisi. |
+| Plans de bits | Formulaire canal/bit et statistiques bit/RS commentées. |
+| Carving | Zone, taille de bloc, fichiers reconstruits avec SHA‑256 et export. |
+
+Les pages de résultats affichent une vue hexadécimale sous la liste, séparée par une poignée déplaçable : un clic sur une ligne sélectionne sa plage sans quitter la page. L’inspecteur décode la sélection en entiers 8 à 64 bits, flottants, binaire, heure Unix, date DOS, FILETIME, GUID et texte ASCII/UTF‑8/UTF‑16, et indique la section ou la structure qui la contient. Le sélecteur **Portée** de chaque page limite les analyses à la sélection.
+
+`WorkspaceState::reveal(range)` sélectionne une plage. `focus_offset()` et `focus_search()` ouvrent la vue hexadécimale sur le champ correspondant. Si une nouvelle source peut réutiliser l’adresse de la précédente, appeler `forget_source()`.
+
+Les vues `draw_hex_view`, `draw_artifacts_view`, `draw_triage_view`, `draw_executable_view`, `draw_disassembly_view` et `draw_diff_view` restent disponibles pour composer une autre disposition. `draw_hex_view` reçoit des `HexHighlight` et renvoie la commande choisie dans son menu contextuel.
 
 ## Traiter les demandes
 
-`draw_workspace` renvoie une demande typée lors d’une action. Traiter l’analyse hors de la frame, puis publier des résultats immuables dans `WorkspaceData` sur le thread de rendu. La lecture de la page hexadécimale est synchrone et mise en cache. Elle demande au plus 263 octets, dont sept octets d’avance pour l’inspecteur.
+`draw_workspace` renvoie une demande typée lors d’une action. Traiter l’analyse hors de la frame, puis publier des résultats immuables dans `WorkspaceData` sur le thread de rendu. La vue hexadécimale lit de façon synchrone les seules lignes visibles et les garde en cache ; l’inspecteur lit au plus 256 octets au début de la sélection.
 
 | Demande | Appel côté hôte | Résultat à publier |
 |---|---|---|
 | `HexSearchRequest` | `find_hex(source, request.range, request.pattern)` | `search` |
-| `AnalyzeRequest` signatures | `SignatureScanner::scan` | `signatures` |
+| `AnalyzeRequest` signatures | `SignatureScanner::scan` | `signatures`, `annotations` |
 | `AnalyzeRequest` triage | `entropy` et `find_ascii_strings` | `entropy`, `strings` |
-| `AnalyzeRequest` exécutable | `inspect_executable` | `executable` |
-| `AnalyzeRequest` comparaison | `diff_bytes` avec la seconde source et sa plage choisies dans l’hôte | `diff` |
+| `AnalyzeRequest` exécutable | `inspect_executable` | `executable`, ou `executable_note` |
+| `AnalyzeRequest` comparaison | `diff_bytes` avec la seconde source | `diff` |
+| `AnalyzeRequest` empreinte | `sha256` | `sha256` |
+| `AnalyzeRequest` complète | Empreinte, signatures, triage puis exécutable, en file | les champs ci-dessus |
 | `DisassembleRequest` | `disassemble_section(source, executable, request.image_index, request.section_index, request.options)` | `disassembly`, avec les mêmes indices et `request.options.arm_mode` |
+| `BitPlaneRequest` | `decode_samples`, `bit_statistics` et, pour le bit 0 d’une image, `rs_statistics` | `steganalysis` |
+| `CarveRequest` | `find_fragment_headers` puis `recover_fragmented_blocks` | `fragments` |
+| `ExportRequest` | Choisir un fichier et y écrire les plages dans l’ordre | — |
+| `HostAction` | Ouvrir une source, choisir ou fermer la comparaison | — |
 
-Passer `comparison_available = true` lorsqu’une seconde source est disponible. `busy` suspend les nouvelles demandes pendant le traitement et `error` affiche le message que l’hôte choisit de publier. L’hôte peut calculer les annotations, reconstructions et statistiques de stéganalyse à partir de ses propres sélections et options, puis les fournir au panneau.
+Renseigner aussi `source_name`, `identity` (formats reconnus au début de la source), `comparison` et `comparison_name`. `busy`, `activity` et `queued` décrivent l’analyse en cours ; `error` affiche le message que l’hôte choisit de publier.
 
-Les pointeurs et les vues de `WorkspaceData` doivent rester valides pendant l’appel. Conserver la source tant que des analyses liées sont en cours, et écarter les résultats d’une source ou révision remplacée. Réinitialiser l’état si une source est réutilisée à la même adresse pour un autre document. Les offsets restent relatifs au `ByteSource` fourni et les plages de la colonne comparaison appartiennent à la seconde source.
+Les pointeurs et les vues de `WorkspaceData` doivent rester valides pendant l’appel. Conserver la source tant que des analyses liées sont en cours, et écarter les résultats d’une source ou révision remplacée. Les offsets restent relatifs au `ByteSource` fourni et les plages de la colonne comparaison appartiennent à la seconde source.

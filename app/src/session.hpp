@@ -2,6 +2,7 @@
 
 #include <cybinarylab/ui/workspace.hpp>
 
+#include <deque>
 #include <functional>
 #include <future>
 #include <thread>
@@ -14,32 +15,37 @@ struct Evidence {
     std::shared_ptr<const FileSource> bytes;
 };
 
-struct SampleRequest {
-    Range range;
-    std::uint32_t channel{};
-    std::uint8_t bit{};
-};
-
-struct RecoveryRequest {
-    Range area;
-    Offset block_size{};
-};
-
 class Session {
 public:
+    // Files up to this size are hashed as soon as they are opened.
+    static constexpr Offset automatic_hash_limit = 512ull << 20;
+
     void open(const std::filesystem::path& path, bool comparison = false);
     void clear_comparison();
     void submit(ui::Request request);
-    void submit(SampleRequest request);
-    void submit(RecoveryRequest request);
+    // Writes the request's extents, in order, to destination (through a staged file).
+    void export_to(ui::ExportRequest request, std::filesystem::path destination);
     void cancel() noexcept;
     void poll();
-    void report_error(std::string error) { error_ = std::move(error); }
+    void report_error(std::string error);
 
     [[nodiscard]] ui::WorkspaceData view() const;
     [[nodiscard]] const Evidence& source() const noexcept { return source_; }
     [[nodiscard]] const Evidence& comparison() const noexcept { return comparison_; }
+    // Changes whenever the primary or the comparison evidence changes.
     [[nodiscard]] std::uint64_t evidence_revision() const noexcept { return evidence_revision_; }
+    // Changes only when the primary evidence changes.
+    [[nodiscard]] std::uint64_t source_revision() const noexcept { return source_revision_; }
+    [[nodiscard]] bool busy() const noexcept { return worker_.has_value(); }
+    // English label of the running analysis, empty when idle.
+    [[nodiscard]] const std::string& activity() const noexcept { return activity_; }
+    [[nodiscard]] std::size_t queued() const noexcept { return queue_.size(); }
+    [[nodiscard]] const std::string& error() const noexcept { return error_; }
+    // Increases with every new error, so the host can show each one once.
+    [[nodiscard]] std::uint64_t error_serial() const noexcept { return error_serial_; }
+    // Increases with every completed export; exported() is its destination.
+    [[nodiscard]] std::uint64_t export_serial() const noexcept { return export_serial_; }
+    [[nodiscard]] const std::filesystem::path& exported() const noexcept { return exported_; }
 
 private:
     struct Artifacts {
@@ -58,16 +64,40 @@ private:
         std::string channel;
         ui::SteganalysisReport report;
     };
-    using Executable = std::shared_ptr<const ExecutableInfo>;
+    struct Executable {
+        std::shared_ptr<const ExecutableInfo> info;
+        std::string note; // Why there is no metadata, for a tolerant (full analysis) run.
+    };
+    struct Identity {
+        std::vector<Detection> formats;
+    };
+    struct Hash {
+        std::string sha256;
+    };
+    struct Exported {
+        std::filesystem::path path;
+    };
     using Result = std::variant<HexSearchResult, Artifacts, Triage, Executable, Decode, DiffResult,
-        SamplesReport, FragmentSearch>;
+        SamplesReport, FragmentSearch, Identity, Hash, Exported>;
     using Work = std::function<Result(const ByteSource&, std::stop_token)>;
+    enum class Kind { primary, comparison };
+    struct Job {
+        std::string label;
+        Kind kind{};
+        Work work;
+    };
 
-    void launch(Work work);
+    void enqueue(std::string label, Work work, Kind kind = Kind::primary);
+    void start_next();
+    void queue_analysis(ui::AnalysisKind kind, Range range, bool tolerant = false);
+    void drop_jobs(Kind kind) noexcept;
 
     Evidence source_;
     Evidence comparison_;
     std::uint64_t evidence_revision_{};
+    std::uint64_t source_revision_{};
+    std::vector<Detection> identity_;
+    std::string sha256_;
     std::optional<HexSearchResult> search_;
     std::optional<Artifacts> artifacts_;
     std::optional<Triage> triage_;
@@ -77,6 +107,12 @@ private:
     std::optional<SamplesReport> samples_;
     std::optional<FragmentSearch> fragments_;
     std::string error_;
+    std::uint64_t error_serial_{};
+    std::filesystem::path exported_;
+    std::uint64_t export_serial_{};
+    std::deque<Job> queue_;
+    std::string activity_;
+    Kind running_kind_{};
     std::future<Result> result_;
     std::optional<std::jthread> worker_;
 };

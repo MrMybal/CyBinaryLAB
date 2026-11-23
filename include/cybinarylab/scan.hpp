@@ -29,11 +29,14 @@ struct ScanOptions {
     std::size_t max_candidates{100'000};
     std::size_t max_hits{4'096};
     bool include_unverified{};
+    // Bytes all candidate validations of one scan may read together. Once spent, the remaining
+    // candidates are reported with Verification::limit_reached and the result is incomplete.
+    Offset max_total_validation_bytes{2ull << 30};
 };
 
 struct ScanResult {
     std::vector<Detection> hits;
-    bool complete{true}; // False when a scan count limit interrupts the search.
+    bool complete{true}; // False when a scan count or validation budget interrupts the search.
 };
 
 class CYBINARYLAB_EXPORT SignatureScanner {

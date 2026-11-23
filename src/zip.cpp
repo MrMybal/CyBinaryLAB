@@ -23,6 +23,27 @@ constexpr auto zip_digital_signature = "PK\x05\x05"sv;
 constexpr auto max16 = std::numeric_limits<std::uint16_t>::max();
 constexpr auto max32 = std::numeric_limits<std::uint32_t>::max();
 
+// Bytes the backward ZIP64 record search may still read across every candidate of one
+// inspect_zip call. Without a shared budget, crafted inputs with many end-record candidates
+// repeat a search of up to max_validation_bytes per candidate.
+thread_local Offset* extended_search_budget = nullptr;
+
+class ExtendedSearchBudget {
+public:
+    explicit ExtendedSearchBudget(Offset bytes) : remaining_(bytes), previous_(extended_search_budget) {
+        if (!previous_) extended_search_budget = &remaining_;
+    }
+    ~ExtendedSearchBudget() {
+        if (!previous_) extended_search_budget = nullptr;
+    }
+    ExtendedSearchBudget(const ExtendedSearchBudget&) = delete;
+    ExtendedSearchBudget& operator=(const ExtendedSearchBudget&) = delete;
+
+private:
+    Offset remaining_;
+    Offset* previous_;
+};
+
 struct Directory {
     Offset start{};
     Offset size{};
@@ -97,7 +118,11 @@ Directory zip_directory(const ByteSource& source, Range available, Offset eocd,
                 if (!test(nearest) && relative < available_prefix - 56) {
                     const auto root_guess = available.offset + relative;
                     if (!test(root_guess)) {
-                        const auto amount = std::min(nearest - root_guess, limits.max_validation_bytes);
+                        auto amount = std::min(nearest - root_guess, limits.max_validation_bytes);
+                        if (extended_search_budget) {
+                            amount = std::min(amount, *extended_search_budget);
+                            *extended_search_budget -= amount;
+                        }
                         reverse_end_records(source, {nearest - amount, amount}, zip64_end, test, stop);
                         if (!found && !inconsistent_record && amount < nearest - root_guess && needs_zip64) {
                             throw Error(ErrorCode::limit_exceeded, "ZIP64 extensible record search limit exceeded");
@@ -375,6 +400,7 @@ ZipInfo inspect_zip(const ByteSource& source, Range available, ParseLimits limit
     require(is(start.data(), zip_local) || is(start.data(), zip64_end),
         ErrorCode::invalid_format, "ZIP local signature missing");
     const auto search_size = std::min(available.length, limits.max_validation_bytes);
+    const ExtendedSearchBudget budget(limits.max_validation_bytes);
     std::array<std::uint8_t, block_size + 3> buffer{};
     std::size_t candidates = 0;
     std::optional<Error> rejected;

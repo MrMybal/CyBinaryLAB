@@ -26,7 +26,10 @@ endif()
 
 add_library(CyBinaryLabUI STATIC
     src/hex_view.cpp
+    src/inspector.cpp
     src/localization.cpp
+    src/pages.cpp
+    src/pages_advanced.cpp
     src/results_views.cpp
     src/workspace.cpp)
 add_library(CyBinaryLab::UI ALIAS CyBinaryLabUI)

@@ -1,27 +1,49 @@
 ---
 id: analysis
 title: Analyze and compare files
-description: Examine ranges, interpret signatures and recover file fragments.
+description: Run the full analysis, examine ranges, interpret signatures and recover file fragments.
 section: Guide
 parent: overview
 order: 10
-revision: 1
+revision: 2
 ---
+
+## Run the full analysis {#summary}
+
+Press **F5** or choose **Run full analysis**. CyBinaryLab computes the SHA-256, scans for embedded files, extracts strings, measures entropy and, when the build includes LIEF, inspects the executable. **Overview** then gathers the results:
+
+- **Identification** lists the formats recognized at the start of the file and warns when the extension does not match the content.
+- **Evidence** gives the size and the SHA-256, with **Copy** to record it.
+- **Analyses** shows which analysis has run, with **Run** or **Open** for each one.
+- **Key findings** summarizes validated artifacts, high-entropy data, URLs and paths found in the strings, executable details and differences.
+- **Entropy profile** shows the whole file; click it to show those bytes.
+
+Every analysis page has a **Scope** switch. Choose **Selection** to limit the analyses to the bytes selected in the hex view, for example one partition of a disk image.
 
 ## Inspect bytes {#hex}
 
-In **Hex**, select the bytes you want to inspect. The value inspector interprets the selection as integers, floating-point values or text. Choose the appropriate byte order for multibyte values. Search for a signature such as `50 4B ?? ?4`. An entire byte is optional with `??`, and either nibble can be a wildcard, as in `?4` or `4?`.
+**Hex view** scrolls through the whole file. Click a byte, drag to select a range, or hold **Shift** to extend the selection; the arrow keys, **Page Up**, **Page Down**, **Home** and **End** move the cursor. Type an offset in the toolbar field, in hexadecimal or in decimal after `#`, and press **Enter**.
 
-Record the source and offset when reporting a match. An offset inside a slice starts at the beginning of that slice. Annotations connect detected structure fields to the corresponding byte ranges.
+To find bytes, choose **Hex**, **Text** or **UTF-16** and type the pattern, for example `50 4B ?? ?4`. `??` matches any byte, and either nibble can be a wildcard, as in `?4` or `4?`. Move between matches with **F3** and **Shift+F3**. Matches, detected artifacts and differences are highlighted in the bytes and marked along the scroll bar. Right-click the selection to copy it, search for it, limit the analyses to it or export it.
+
+The **inspector** decodes the bytes at the start of the selection as 8- to 64-bit integers, floating-point values, binary, Unix time, DOS date, FILETIME and GUID, in the byte order you choose. Click a value to copy it. It also decodes the selection as ASCII, UTF-8 or UTF-16 text and tells which executable section, artifact or structure field contains it. Record the source and offset when reporting a match.
 
 ## Identify and compare {#identify}
 
-Use **Triage** to review format signatures, entropy and readable ASCII strings. Confirm a candidate in **Artifacts** before treating its byte range as a recovered file. High entropy can come from compression or encryption, so combine it with format and structure evidence.
+**Artifacts** lists the file signatures found anywhere in the evidence. A **Validated structure** status means the bytes were parsed as a complete PNG, BMP, WAV or ZIP file; **Signature only** is a lead to confirm. **Structure** shows the fields of the validated artifacts. Click a row: its bytes appear in the hex pane below the list, without leaving the page.
 
-With two sources open, use **Comparison** to compare ranges. The diff describes replacements, insertions and deletions. Consider the offsets in both sources when reporting a change.
+**Strings** lists readable ASCII text with its kind (URL, path, e-mail, registry key, module); filter it and raise the minimum length to reduce noise. **Entropy** draws the entropy per window and lists the regions above 7.5 bits per byte. High entropy can come from compression or encryption, so combine it with format and structure evidence.
+
+With two sources open, **Compare** lists the replacements, insertions and deletions, and previews the bytes of the selected difference on both sides. Consider the offsets in both sources when reporting a change.
 
 ## Recover and inspect {#recover}
 
-For fragment recovery, choose **Analysis → Fragment recovery**. Enter the starting offset, search area and block size so the first block starts with a supported file header. Check the recovered source ranges and their order under **Artifacts**.
+In **Carving**, enter the start offset and length of the area, or choose **Use the selection**, then choose the block size of the medium. The first block must start with a PNG, ZIP, BMP or WAV header. **Recover file** tries the arrangements of the following blocks and lists each rebuilt file with its SHA-256 and the physical ranges it came from.
 
-Use **Analysis → Bit-plane statistics** to examine a chosen sample channel and bit plane in supported images or WAV files. Compare unusual measurements with a suitable reference. Builds with LIEF can list PE, ELF and Mach-O sections, imports and symbols. Builds with LIEF and Capstone can also show decoded instructions with file offsets and virtual addresses.
+In **Bit planes**, choose a channel and a bit of a PNG, BMP or WAV file and select **Analyze bit plane**. The page explains each statistic; compare unusual measurements with a suitable reference.
+
+Builds with LIEF list the sections, imports, symbols and libraries of PE, ELF and Mach-O files in **Executable**. Builds with LIEF and Capstone also decode a code section in **Disassembly**, with file offsets and virtual addresses; select **Disassemble** next to a code section to open it there.
+
+## Export evidence {#export}
+
+Select **Export…** next to a validated artifact or a rebuilt file, or press **Ctrl+E** to export the selection. CyBinaryLab writes the exact bytes to the file you choose and never modifies the evidence. For a rebuilt file, record the SHA-256 shown in **Carving** with the export.

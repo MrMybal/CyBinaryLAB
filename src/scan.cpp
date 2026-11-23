@@ -111,6 +111,27 @@ std::optional<Detection> confirm(const ByteSource& source, Range available, cons
     return detection;
 }
 
+// Counts the bytes validations read and refuses reads past the scan's shared budget.
+class BudgetSource final : public ByteSource {
+public:
+    BudgetSource(const ByteSource& source, Offset budget) : source_(source), remaining_(budget) {}
+    [[nodiscard]] Offset size() const noexcept override { return source_.size(); }
+    void read(Offset offset, std::span<std::uint8_t> destination) const override {
+        if (destination.size() > remaining_) {
+            exhausted_ = true;
+            throw Error(ErrorCode::limit_exceeded, "Scan validation budget exhausted");
+        }
+        remaining_ -= destination.size();
+        source_.read(offset, destination);
+    }
+    [[nodiscard]] bool exhausted() const noexcept { return exhausted_; }
+
+private:
+    const ByteSource& source_;
+    mutable Offset remaining_;
+    mutable bool exhausted_{};
+};
+
 std::string normalized_extension(std::string_view extension) {
     if (!extension.empty() && extension.front() == '.') extension.remove_prefix(1);
     std::string result(extension);
@@ -167,6 +188,7 @@ ScanResult SignatureScanner::scan(
     Bytes buffer(block_size + overlap);
     ScanResult result;
     std::size_t candidates = 0;
+    const BudgetSource validation(source, options.max_total_validation_bytes);
     for (Offset scanned = 0; scanned < available.length && result.complete;) {
         check_stop(stop);
         const auto base = available.offset + scanned;
@@ -184,7 +206,7 @@ ScanResult SignatureScanner::scan(
                     break;
                 }
                 ++candidates;
-                auto match = confirm(source, available, *rule, base + i, options.parse, stop);
+                auto match = confirm(validation, available, *rule, base + i, options.parse, stop);
                 if (!match || (!options.include_unverified && match->verification != Verification::structure)) {
                     continue;
                 }
@@ -197,6 +219,7 @@ ScanResult SignatureScanner::scan(
         }
         scanned += count;
     }
+    if (validation.exhausted()) result.complete = false;
     std::ranges::stable_sort(result.hits, {}, &Detection::offset);
     return result;
 }

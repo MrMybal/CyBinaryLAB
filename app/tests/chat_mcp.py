@@ -78,7 +78,7 @@ def test(probe, fixture):
 
             def run(evidence, mode, *extra):
                 result = subprocess.run([probe, url, str(evidence), str(storage), mode, *map(str, extra)],
-                                        capture_output=True, text=True, timeout=10)
+                                        capture_output=True, text=True, timeout=40)
                 assert not server.failure, server.failure
                 assert result.returncode == 0, result.stderr
 

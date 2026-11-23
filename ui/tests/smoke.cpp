@@ -1,10 +1,9 @@
 #include <cybinarylab/ui/workspace.hpp>
 #include <cyui/Core.h>
 
-#include <imgui_internal.h>
-
 #include <algorithm>
 #include <iostream>
+#include <string>
 
 namespace {
 
@@ -22,47 +21,27 @@ class SparseSource final : public ByteSource {
 public:
     Offset size() const noexcept override { return extent_size; }
     void read(Offset offset, std::span<std::uint8_t> target) const override {
-        check(extent().contains({offset, target.size()}), "Hex window read outside source");
+        check(extent().contains({offset, target.size()}), "Read outside source");
         last_read = {offset, target.size()};
+        largest_read = std::max<Offset>(largest_read, target.size());
         ++reads;
         std::ranges::fill(target, 0x41);
     }
 
     mutable Range last_read;
+    mutable Offset largest_read{};
     mutable int reads{};
 };
 
-std::string label(const char* name) {
-    return cyui::trLabel((std::string("cybinarylab.ui.") + name).c_str(), name);
-}
-
-// Select by widget ID to keep the smoke test independent of theme, DPI and font widths.
-void select_tab(const char* name, const char* click) {
-    const cyui::ScopedID workspace("workspace");
-    auto* bar = GImGui->TabBars.GetByKey(ImGui::GetID("analysis tabs"));
-    check(bar != nullptr, "Expected workspace tab bar");
-    ImGui::PushOverrideID(bar->ID);
-    const auto id = ImGui::GetID(label(name).c_str());
-    check(ImGui::TabBarFindTabByID(bar, id) != nullptr, "Expected workspace tab");
-    bar->NextSelectedTabId = id;
-    if (click) {
-        ImGui::PushOverrideID(id);
-        GImGui->NavActivateId = ImGui::GetID(label(click).c_str());
-        GImGui->NavActivateDownId = GImGui->NavActivateId;
-        ImGui::PopID();
-    }
-    ImGui::PopID();
-}
-
-Request draw(WorkspaceState& state, const WorkspaceData& data, const char* tab = nullptr, const char* click = nullptr,
-    float width = 1000) {
+Request draw(WorkspaceState& state, const WorkspaceData& data, float width = 1280, WorkspaceLayout layout = {}) {
     ImGui::NewFrame();
     ImGui::SetNextWindowPos({0, 0});
     ImGui::SetNextWindowSize({width, 800});
     ImGui::Begin("Host");
-    if (tab) select_tab(tab, click);
-    auto request = draw_workspace("workspace", state, data);
+    auto request = draw_workspace("workspace", state, data, layout);
+    if (!layout.navigation) (void)draw_navigation(state, data);
     ImGui::End();
+    cyui::renderNotifications();
     ImGui::Render();
     check(ImGui::GetDrawData() && ImGui::GetDrawData()->TotalVtxCount > 0, "Workspace produced no draw data");
     return request;
@@ -71,71 +50,98 @@ Request draw(WorkspaceState& state, const WorkspaceData& data, const char* tab =
 void smoke() {
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;
-    io.DisplaySize = {1024, 840};
+    io.DisplaySize = {1300, 840};
     io.DeltaTime = 1.f / 60;
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     cyui::apply();
     cyui::loadFonts();
     register_translations();
     check(cyui::setLocale("fr") && cyui::tr("cybinarylab.ui.Bytes") == "Octets", "French catalog is active");
+    check(std::string(page_title(Page::strings)) == "Chaînes", "Page titles are translated");
+
+    WorkspaceState state;
+    check(std::holds_alternative<std::monostate>(draw(state, {})), "An empty workspace asks for nothing by itself");
 
     SparseSource source;
-    WorkspaceState state;
-    (void)draw(state, {});
-    state.reveal(sample);
-    const ScanResult scan{{{"Example", sample.offset, sample, Verification::structure, sample, {}, ""}}, true};
-    const auto annotations = std::array{HexAnnotation{sample, AnnotationKind::note, "Evidence", {}, {}}};
-    const StringResult strings{{{sample, "ABC"}}, true};
-    const std::vector<EntropyPoint> points{{sample, 2.5}};
+    const ScanResult scan{{{"Example", sample.offset, sample, Verification::structure, sample, {"bin"}, ""}}, true};
+    const auto annotations = std::array{HexAnnotation{sample, AnnotationKind::artifact, "Evidence",
+        {HexAnnotation{{sample.offset, 1}, AnnotationKind::field, "Field", {}, {}}}, {}}};
+    const StringResult strings{{{sample, "http://example.test/path"}, {{0, 8}, "C:\\Windows\\notepad.exe"}}, true};
+    const std::vector<EntropyPoint> points{{{0, 1ull << 43}, 2.5}, {{1ull << 43, (1ull << 43) + 300}, 7.9}};
     const DiffResult diff{{{DiffKind::replacement, sample, {8, 3}}}, true};
+    const HexSearchResult hits{{sample, {sample.offset + 40, 3}}, false};
     const ExecutableInfo executable{ExecutableFormat::elf, sample, false,
         {{sample, "x86-64", 62, 0, 64, false, 0x400000, 0x400020,
           {{".text", {}, sample, Range{0x400020, sample.length}, 4, true}}}}};
     const DisassemblyResult instructions{sample, {{{sample.offset, 1}, 0x400020, {0xc3}, "ret", ""}},
         DisassemblyStop::instruction_limit, sample.offset + 1};
+    const FragmentSearch fragments{{{FragmentFormat::png, FragmentVerification::checksums, 3,
+        {{{0, 3}, sample}}, std::string(64, 'a')}}, 10, 1024, true};
+    const SteganalysisReport bits{"R", 0, {10, 12, 9, 0.99, 1.5, 4}, RsStatistics{10, 4, 2, 5, 1}};
+    const std::array identity{Detection{"PNG", 0, {0, 8}, Verification::structure, Range{0, 64}, {"png"}, ""}};
+    const MemorySource peer(std::span<const std::uint8_t>{});
+
     WorkspaceData data{};
     data.source = &source;
+    data.source_name = "evidence.txt";
+    data.identity = identity;
+    data.sha256 = "abc";
+    data.search = &hits;
     data.signatures = &scan;
     data.annotations = annotations;
     data.strings = &strings;
     data.entropy = &points;
     data.diff = &diff;
+    data.comparison = &peer;
+    data.comparison_name = "other.bin";
     data.comparison_available = true;
     data.executable = &executable;
     data.disassembly.result = &instructions;
+    data.fragments = &fragments;
+    data.steganalysis = &bits;
 
-    (void)draw(state, data, nullptr, nullptr, 320);
     (void)draw(state, data);
-    check(state.selection() == sample && source.reads == 1 && source.last_read == Range{1ull << 44, 263},
-        "Selection in a large source only reads one bounded page across repeated frames");
-    const auto scan_request = draw(state, data, "Artifacts", "Scan for files");
-    const auto scan_action = std::get_if<AnalyzeRequest>(&scan_request);
-    check(scan_action && scan_action->kind == AnalysisKind::signatures && scan_action->range == source.extent(),
-        "Scan button returns work to the host");
-    (void)draw(state, data, "Triage");
-    (void)draw(state, data, "Executable");
-    (void)draw(state, data, "Disassembly");
-    if (capstone_available()) {
-        const auto page_request = draw(state, data, "Disassembly", "Decode next page");
-        const auto page = std::get_if<DisassembleRequest>(&page_request);
-        check(page && page->options.range == Range{sample.offset + 1, 2}, "Disassembly resumes at the next offset");
+    state.reveal(sample);
+    check(state.page() == Page::hex, "Revealing from the overview opens the hex page");
+    for (int frame = 0; frame < 3; ++frame) (void)draw(state, data);
+    check(state.selection() == sample, "The revealed range is selected");
+    const auto reads = source.reads;
+    check(reads >= 1 && source.largest_read <= 4096, "The hex view only reads the visible rows of a huge source");
+    check(source.last_read.offset <= sample.offset && source.last_read.offset + source.last_read.length >= sample.offset,
+        "The hex view scrolled to the selection");
+    (void)draw(state, data);
+    check(source.reads == reads, "Unchanged frames do not read again");
+
+    // Every page, in both languages, wide and narrow, with and without the inspector.
+    for (const auto* locale : {"fr", "en"}) {
+        check(cyui::setLocale(locale), "Locale is available");
+        for (std::size_t page = 0; page < page_count; ++page) {
+            state.show(static_cast<Page>(page));
+            (void)draw(state, data);
+            (void)draw(state, data, 420, {.navigation = false, .inspector = true});
+        }
     }
-    (void)draw(state, data, "Compare");
-    check(source.reads == 1, "Result panels do not read the evidence source");
+    check(state.selection() == sample, "Pages and languages keep the selection");
 
     data.busy = true;
-    check(std::holds_alternative<std::monostate>(draw(state, data, "Artifacts", "Scan for files")),
-        "The host can disable requests while an analysis runs");
-    check(cyui::setLocale("en"), "English catalog is active");
-    data.busy = false;
-    (void)draw(state, data, "Hex");
-    check(state.selection() == sample, "Tab and selection survive a language switch");
+    data.activity = "Running";
+    data.queued = 2;
+    for (std::size_t page = 0; page < page_count; ++page) {
+        state.show(static_cast<Page>(page));
+        (void)draw(state, data);
+    }
+
     const Bytes replacement{0x11, 0x22};
     const MemorySource other(replacement);
     data = {};
     data.source = &other;
     (void)draw(state, data);
-    check(!state.selection(), "Changing source discards the previous selection");
+    check(!state.selection() && state.page() == Page::overview, "A new source resets the selection and shows the overview");
+    state.reveal({1, 1});
+    (void)draw(state, data);
+    state.forget_source();
+    (void)draw(state, data);
+    check(!state.selection(), "forget_source resets a source kept at the same address");
 }
 
 } // namespace

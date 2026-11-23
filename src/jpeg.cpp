@@ -33,7 +33,7 @@ JpegCoefficients read_jpeg_coefficients(
         }, &stop, &decoded.data);
     switch (status) {
     case CY_JPEG_OK: break;
-    case CY_JPEG_LIMIT: throw Error(ErrorCode::limit_exceeded, "JPEG coefficient limit exceeded");
+    case CY_JPEG_LIMIT: throw Error(ErrorCode::limit_exceeded, "JPEG coefficient or scan limit exceeded");
     case CY_JPEG_IO: throw Error(ErrorCode::io, "Could not allocate JPEG coefficient buffer");
     case CY_JPEG_UNSUPPORTED: throw Error(ErrorCode::unsupported, "Unsupported JPEG coefficient layout");
     case CY_JPEG_CANCELLED: throw Error(ErrorCode::cancelled, "Operation cancelled");

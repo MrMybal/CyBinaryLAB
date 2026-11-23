@@ -1,17 +1,38 @@
 #include "jpeg_backend.h"
 
 #include <setjmp.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include <jpeglib.h>
 
+// Progressive files may hold thousands of tiny scans that each walk the whole image.
+#define CY_JPEG_MAX_SCANS 1000
+
 struct cy_jpeg_state {
     struct jpeg_error_mgr errors;
     struct jpeg_decompress_struct decoder;
+    struct jpeg_progress_mgr progress;
+    int (*cancelled)(void*);
+    void* context;
     jmp_buf on_error;
     enum cy_jpeg_status status;
 };
+
+// libjpeg calls this during jpeg_read_coefficients: it lets a long decode stop early.
+static void decode_progress(j_common_ptr common) {
+    struct cy_jpeg_state* state =
+        (struct cy_jpeg_state*)((char*)common->progress - offsetof(struct cy_jpeg_state, progress));
+    if (state->cancelled(state->context)) {
+        state->status = CY_JPEG_CANCELLED;
+        longjmp(state->on_error, 1);
+    }
+    if (state->decoder.input_scan_number > CY_JPEG_MAX_SCANS) {
+        state->status = CY_JPEG_LIMIT;
+        longjmp(state->on_error, 1);
+    }
+}
 
 static void decode_error(j_common_ptr decoder) {
     struct cy_jpeg_state* state = (struct cy_jpeg_state*)decoder->err;
@@ -40,6 +61,10 @@ enum cy_jpeg_status cy_jpeg_read(const unsigned char* data, unsigned long size, 
     if (setjmp(state->on_error) != 0) goto cleanup;
 
     jpeg_create_decompress(decoder);
+    state->cancelled = cancelled;
+    state->context = context;
+    state->progress.progress_monitor = decode_progress;
+    decoder->progress = &state->progress;
     jpeg_mem_src(decoder, data, size);
     if (jpeg_read_header(decoder, TRUE) != JPEG_HEADER_OK) goto cleanup;
     if (decoder->data_precision != 8 || decoder->num_components < 1 || decoder->num_components > 4) {

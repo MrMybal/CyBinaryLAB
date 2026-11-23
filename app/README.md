@@ -53,11 +53,13 @@ L’installation Windows inclut la DLL de communication dans `bin/` et les licen
 
 ## Utiliser l’application
 
-Lancer `CyBinaryLab` ou `CyBinaryLab.exe` dans `bin/`. Ouvrir un fichier avec **Fichier → Ouvrir un fichier**, `Ctrl+O` ou un glisser-déposer. **Fichier → Comparer avec un fichier** choisit la seconde source de l’onglet **Comparaison**. On peut aussi fournir les deux chemins au lancement.
+Lancer `CyBinaryLab` ou `CyBinaryLab.exe` dans `bin/`. Ouvrir un fichier avec **Fichier → Ouvrir un fichier**, `Ctrl+O`, la liste des fichiers récents de l’écran d’accueil ou un glisser-déposer. **Fichier → Comparer avec un fichier** (`Ctrl+Maj+O`) choisit la seconde source de la page **Comparaison**. On peut aussi fournir les deux chemins au lancement.
+
+La fenêtre se compose d’une barre d’outils (ouvrir, comparer, aller à l’offset, rechercher, **Analyse complète**), d’une barre latérale avec le fichier ouvert et les pages d’analyse, de la page courante, de l’inspecteur de sélection et d’une barre d’état (analyse en cours, sélection, offset survolé, taille). À l’ouverture, CyBinaryLab identifie le format et calcule le SHA‑256 des fichiers de 512 Mio au plus. **Analyse complète** (`F5`) enchaîne l’empreinte, la recherche de fichiers intégrés, les chaînes et l’entropie, puis l’inspection de l’exécutable ; la page **Vue d’ensemble** résume ensuite les constats.
+
+Les analyses tournent en arrière-plan, l’une après l’autre. `Échap` ou **Annuler** arrête l’analyse en cours et vide la file. Les plans de bits et le carving fragmenté se règlent directement dans leurs pages. Les fichiers validés, les reconstructions et la sélection s’exportent avec **Exporter…** ou `Ctrl+E`. **Affichage** permet d’afficher l’inspecteur et de choisir la langue et le thème ; ces choix et les fichiers récents sont conservés dans `settings.ini` du dossier de préférences.
 
 Le manuel hors ligne s’ouvre avec **Aide → Manuel utilisateur** ou **F1**, dans la langue de l’interface. Son fichier se trouve dans `bin/Documentation/Documentation.html` après installation.
-
-Les recherches, le carving, le triage, la comparaison et le désassemblage tournent en arrière-plan. **Analyse → Annuler l’analyse** demande l’annulation. Ce menu ouvre aussi les statistiques par plan de bits et le carving fragmenté. Pour ce dernier, saisir l’offset de départ, la taille de la zone et la taille des blocs. Le premier bloc doit porter la signature du fichier recherché. Les résultats apparaissent dans **Triage** et **Artefacts**. **Affichage** permet de choisir la langue et le thème.
 
 ## Poser une question dans le chat intégré
 

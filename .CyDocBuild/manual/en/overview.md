@@ -1,20 +1,30 @@
 ---
 id: overview
 title: Getting started with CyBinaryLab
-description: Open an evidence file and choose a workspace.
+description: Open an evidence file and find your way around the workspace.
 section: Guide
 order: 0
-revision: 1
+revision: 2
 ---
 
 ## Open a file {#open-a-file}
 
-Start CyBinaryLab and choose **File → Open file**, press **Ctrl+O**, or drop a file on the window. The application opens evidence for reading. Use the file workspace to view the bytes, select a range, and launch an analysis. Open **Help → User manual** or press **F1** to return to this guide.
+Start CyBinaryLab and choose **Open file…** on the welcome screen, **File → Open file**, or press **Ctrl+O**. You can also drop a file anywhere on the window, or reopen one from **Recent files**. The application opens evidence for reading only. Open **Help → User manual** or press **F1** to return to this guide.
 
-Choose **File → Compare with file** to open a second source. The standalone executable also accepts the primary file and an optional comparison file as its two command-line arguments. Use **View** to choose the workspace language and theme.
+As soon as a file opens, CyBinaryLab identifies its format from the first bytes and computes its SHA-256 for files up to 512 MiB. Choose **File → Compare with file** (**Ctrl+Shift+O**) to open a second source. The standalone executable also accepts the primary file and an optional comparison file as its two command-line arguments.
+
+## Find your way around {#workspace}
+
+- The **toolbar** opens files, starts a comparison, jumps to an offset (**Ctrl+G**), finds bytes or text (**Ctrl+F**) and runs **Run full analysis** (**F5**).
+- The **sidebar** shows the open evidence and lists the pages: **Overview** and **Hex view**, then the analyses (**Artifacts**, **Strings**, **Entropy**, **Executable**, **Disassembly**), the advanced tools (**Compare**, **Bit planes**, **Carving**) and **AI Chat**. A badge shows how many results a page holds. **Ctrl+1** to **Ctrl+0** switch pages.
+- The **inspector** on the right decodes the selected bytes. Hide or show it with **View → Inspector**.
+- The **status bar** shows the running analysis, the selection, the offset under the pointer and the file size.
+
+Analyses run in the background, one after the other. Press **Esc** or **Cancel** to stop the running analysis and clear the queue. **View** also chooses the language and the theme; CyBinaryLab keeps these choices and the recent files for the next session.
 
 ## Choose an analysis {#choose-an-analysis}
 
+- [Run the full analysis and read the findings](doc:analysis#summary).
 - [Inspect bytes, compare files and recover artifacts](doc:analysis#hex).
 - [Ask questions about open evidence and resume a conversation](doc:chat#connect).
 - [Connect an external MCP client](doc:mcp#configuration).
@@ -22,4 +32,4 @@ Choose **File → Compare with file** to open a second source. The standalone ex
 
 ## Try a sample {#try-a-sample}
 
-The source checkout includes `tests/corpus`. Start with `formats/extension_changee.txt` and look at the first bytes to identify its real format. The `documents` and `messages` folders contain short French samples for comparison and historical cipher exercises. Check the source folder `corriges` after completing an exercise.
+The source checkout includes `tests/corpus`. Open `formats/extension_changee.txt` and look at **Overview**: the identification shows its real format and warns that the extension does not match. The `documents` and `messages` folders contain short French samples for comparison and historical cipher exercises. Check the source folder `corriges` after completing an exercise.

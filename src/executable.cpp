@@ -74,6 +74,21 @@ std::optional<Range> virtual_range(Offset address, Offset length) {
     return Range{address, length};
 }
 
+// Section headers are not used by loaders, so hostile files often corrupt them. A section that
+// points past the image or overflows the address space keeps its name and flags, with the
+// unusable range dropped or clipped, instead of failing the whole inspection.
+std::optional<Range> section_file_range(Range image, Offset offset, Offset length) {
+    if (length == 0 || offset >= image.length) return std::nullopt;
+    return Range{image.offset + offset, std::min(length, image.length - offset)};
+}
+
+std::optional<Range> section_virtual_range(Offset address, Offset relative, Offset length) {
+    if (length == 0 || relative > std::numeric_limits<Offset>::max() - address) return std::nullopt;
+    const auto start = address + relative;
+    if (length - 1 > std::numeric_limits<Offset>::max() - start) return std::nullopt;
+    return Range{start, length};
+}
+
 void add_mapping(ExecutableImage& image, std::optional<Range> file, std::optional<Range> memory,
     RecordBudget& budget) {
     if (file && memory) {
@@ -116,11 +131,12 @@ ExecutableImage inspect_pe_image(Bytes contents, Range range, RecordBudget& budg
     const auto base = header.imagebase();
     image.image_base = base;
     if (header.addressof_entrypoint() != 0) image.entry_point = address_sum(base, header.addressof_entrypoint());
-    add_mapping(image, file_range(range, 0, header.sizeof_headers()), virtual_range(base, header.sizeof_headers()), budget);
+    add_mapping(image, section_file_range(range, 0, header.sizeof_headers()),
+        section_virtual_range(base, 0, header.sizeof_headers()), budget);
     for (const auto& section : pe->sections()) {
-        const auto file = file_range(range, section.pointerto_raw_data(), section.sizeof_raw_data());
+        const auto file = section_file_range(range, section.pointerto_raw_data(), section.sizeof_raw_data());
         const auto size = section.virtual_size() != 0 ? section.virtual_size() : section.sizeof_raw_data();
-        const auto memory = virtual_range(address_sum(base, section.virtual_address()), size);
+        const auto memory = section_virtual_range(base, section.virtual_address(), size);
         const auto executable = section.has_characteristic(LIEF::PE::Section::CHARACTERISTICS::MEM_EXECUTE);
         budget.add(image.sections, {section.name(), {}, file, memory, section.characteristics(), executable});
         add_mapping(image, file, memory, budget);
@@ -212,9 +228,9 @@ ExecutableImage inspect_elf_image(const Bytes& contents, Range range, RecordBudg
     for (const auto& section : elf->sections()) {
         if (section.type() == LIEF::ELF::Section::TYPE::SHT_NULL_) continue;
         const auto file = section.type() == LIEF::ELF::Section::TYPE::NOBITS
-            ? std::nullopt : file_range(range, section.offset(), section.size());
+            ? std::nullopt : section_file_range(range, section.offset(), section.size());
         const auto memory = !image.relocatable && section.has(LIEF::ELF::Section::FLAGS::ALLOC)
-            ? virtual_range(section.virtual_address(), section.size()) : std::nullopt;
+            ? section_virtual_range(section.virtual_address(), 0, section.size()) : std::nullopt;
         budget.add(image.sections, {section.name(), {}, file, memory, section.flags(),
             section.has(LIEF::ELF::Section::FLAGS::EXECINSTR)});
     }
@@ -271,8 +287,8 @@ void add_macho_mapping(ExecutableImage& image, const LIEF::MachO::SegmentCommand
     const auto mapped_length = std::min(file->length, memory->length);
     std::vector<Range> holes;
     for (const auto& section : segment.sections()) {
-        if (macho_zero_fill(section.type()) && section.size() != 0) {
-            holes.push_back(*virtual_range(section.virtual_address(), section.size()));
+        if (macho_zero_fill(section.type())) {
+            if (const auto hole = section_virtual_range(section.virtual_address(), 0, section.size())) holes.push_back(*hole);
         }
     }
     std::ranges::sort(holes, {}, &Range::offset);
@@ -325,8 +341,10 @@ ExecutableImage inspect_macho_image(const Bytes& contents, Range range, RecordBu
         }
     }
     for (const auto& section : macho.sections()) {
-        const auto file = macho_zero_fill(section.type()) ? std::nullopt : file_range(range, section.offset(), section.size());
-        const auto memory = image.relocatable ? std::nullopt : virtual_range(section.virtual_address(), section.size());
+        const auto file = macho_zero_fill(section.type()) ? std::nullopt
+            : section_file_range(range, section.offset(), section.size());
+        const auto memory = image.relocatable ? std::nullopt
+            : section_virtual_range(section.virtual_address(), 0, section.size());
         const bool executable = section.has(MachSection::FLAGS::PURE_INSTRUCTIONS)
             || section.has(MachSection::FLAGS::SOME_INSTRUCTIONS);
         budget.add(image.sections, {section.name(), section.segment_name(), file, memory, section.raw_flags(), executable});
