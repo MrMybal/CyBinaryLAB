@@ -1,5 +1,6 @@
 #include "case_file.hpp"
 #include "session.hpp"
+#include "update_service.hpp"
 #ifdef CYBINARYLAB_APP_WITH_CHAT
 #include "evidence_chat.hpp"
 #endif
@@ -28,7 +29,7 @@ constexpr bool smoke_test = true;
 constexpr bool smoke_test = false;
 #endif
 
-constexpr const char* app_version = "0.5.0";
+constexpr const char* app_version = CYBINARYLAB_APP_VERSION;
 constexpr std::size_t max_recent = 8;
 
 fs::path from_utf8(std::string_view text) { return fs::path(std::u8string(text.begin(), text.end())); }
@@ -100,6 +101,14 @@ void translations() {
         {"cybinarylab.app.Inspector", "Inspecteur"},
         {"cybinarylab.app.Language", "Langue"},
         {"cybinarylab.app.MCP configuration copied", "Configuration MCP copiée"},
+        {"cybinarylab.app.Check for updates…", "Rechercher des mises à jour…"},
+        {"cybinarylab.app.Update available", "Mise à jour disponible"},
+        {"cybinarylab.app.Update ready", "Mise à jour prête"},
+        {"cybinarylab.app.Updated from", "Mise à jour depuis"},
+        {"cybinarylab.app.Repair this installation with the CyInstaller setup.", "Réparez cette installation avec le setup CyInstaller."},
+        {"cybinarylab.app.Install CyBinaryLab with the CyInstaller setup to check for updates.", "Installez CyBinaryLab avec le setup CyInstaller pour rechercher les mises à jour."},
+        {"cybinarylab.app.Unable to start the CyInstaller window.", "Impossible d’ouvrir la fenêtre CyInstaller."},
+        {"cybinarylab.app.A CyInstaller operation is already running.", "Une opération CyInstaller est déjà en cours."},
         {"cybinarylab.app.No recent files", "Aucun fichier récent"},
         {"cybinarylab.app.Not a PE, ELF or Mach-O executable.", "Ce n’est pas un exécutable PE, ELF ou Mach-O."},
         {"cybinarylab.app.Open a file (Ctrl+O)", "Ouvrir un fichier (Ctrl+O)"},
@@ -422,9 +431,27 @@ std::string hex(std::uint64_t value) {
 
 class App {
 public:
-    App(Desktop& desktop, Session& session, Settings& settings) : desktop_(desktop), session_(session), settings_(settings) {}
+    App(Desktop& desktop, Session& session, Settings& settings, app::UpdateService& updates)
+        : desktop_(desktop), session_(session), settings_(settings), updates_(updates) {}
 
     void set_case_root(fs::path root) { case_.set_root(std::move(root)); }
+
+    void poll_updates(bool& done) {
+        const auto notice = updates_.poll();
+        if (!notice) return;
+        using Kind = app::UpdateNotice::Kind;
+        switch (notice->kind) {
+        case Kind::recovery: done = open_update_window(true); break;
+        case Kind::available:
+        case Kind::ready: {
+            auto title = tr(notice->kind == Kind::available ? "Update available" : "Update ready");
+            if (!notice->detail.empty()) title += " (" + notice->detail + ")";
+            cyui::notify(title.c_str(), cyui::Tone::info);
+            break;
+        }
+        case Kind::error: session_.report_error(notice->detail); break;
+        }
+    }
 
     void open(const fs::path& path, bool comparison = false) {
         try {
@@ -737,9 +764,22 @@ private:
         }
         if (ImGui::BeginMenu(label("Help").c_str())) {
             if (ImGui::MenuItem(label("User manual").c_str(), "F1")) open_manual(session_);
+#ifdef _WIN32
+            if (ImGui::MenuItem(label("Check for updates…").c_str(), nullptr, false, !updates_.busy())) open_update_window(false);
+#endif
             ImGui::EndMenu();
         }
         ImGui::EndMainMenuBar();
+    }
+
+    bool open_update_window(bool recovery) {
+        try {
+            updates_.open_window(recovery, session_.source().path, session_.comparison().path);
+            return true;
+        } catch (const std::exception& error) {
+            session_.report_error(error.what());
+            return false;
+        }
     }
 
     void set_locale(const char* code) {
@@ -951,6 +991,7 @@ private:
     Desktop& desktop_;
     Session& session_;
     Settings& settings_;
+    app::UpdateService& updates_;
     ui::WorkspaceState workspace_;
     ui::WorkspaceData view_;
     FileDialog picker_;
@@ -978,30 +1019,51 @@ public:
 int main(int argc, char** argv) {
     try {
         if (argc > 1 && std::string_view(argv[1]) == "--help") {
-            std::cout << "Usage: CyBinaryLab [PRIMARY_FILE [COMPARISON_FILE]]\n";
+            std::cout << "Usage: CyBinaryLab [--version | PRIMARY_FILE [COMPARISON_FILE]]\n";
             return 0;
         }
-        if (argc > 3) throw std::runtime_error("Expected up to two evidence files. See --help.");
+        if (argc == 2 && std::string_view(argv[1]) == "--version") {
+            std::cout << app_version << '\n';
+            return 0;
+        }
+        std::vector<fs::path> evidence;
+        std::optional<std::string> updated_from;
+        for (int i = 1; i < argc; ++i) {
+            if (std::string_view(argv[i]) == "--cy-updated-from") {
+                if (updated_from || i + 1 == argc || !*argv[i + 1]) throw std::runtime_error("Expected the previous version.");
+                updated_from = argv[++i];
+            } else {
+                evidence.push_back(from_utf8(argv[i]));
+            }
+        }
+        if (evidence.size() > 2) throw std::runtime_error("Expected up to two evidence files. See --help.");
         Settings settings;
         settings.load();
         Desktop desktop;
         desktop.open(smoke_test);
         desktop.style(settings);
+        const auto* executable_directory = SDL_GetBasePath();
+        app::UpdateService updates(executable_directory ? from_utf8(executable_directory) : fs::path{},
+            CYBINARYLAB_INSTALLER_AUTO_CHECK != 0, !smoke_test);
         Session session;
-        App app(desktop, session, settings);
+        App app(desktop, session, settings, updates);
         app.load_pronom();
         if constexpr (!smoke_test) {
             const auto root = preferences_root();
             if (!root.empty()) app.set_case_root(root / "cases");
         }
-        if (argc >= 2) app.open(from_utf8(argv[1]));
-        if (argc >= 3) app.open(from_utf8(argv[2]), true);
+        if (!evidence.empty()) app.open(evidence.front());
+        if (evidence.size() == 2) app.open(evidence.back(), true);
 #ifdef CYBINARYLAB_APP_WITH_CHAT
         if constexpr (!smoke_test) {
             const auto root = preferences_root();
             app.chat_.set_history_root(root.empty() ? root : root / "chat");
         }
 #endif
+        if (updated_from) {
+            const auto notice = tr("Updated from") + " " + *updated_from + " → " + app_version;
+            cyui::notify(notice.c_str(), cyui::Tone::success);
+        }
         bool done = false;
         int frames = 0;
         if constexpr (smoke_test) {
@@ -1021,6 +1083,7 @@ int main(int argc, char** argv) {
             desktop.begin();
             app.frame(done);
             desktop.render();
+            app.poll_updates(done);
             if constexpr (smoke_test) {
                 const auto view = session.view();
                 if (++frames >= 4 && !view.busy) {

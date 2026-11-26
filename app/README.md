@@ -63,6 +63,25 @@ Les analyses tournent en arrière-plan, l’une après l’autre. `Échap` ou **
 
 Le manuel hors ligne s’ouvre avec **Aide → Manuel utilisateur** ou **F1**, dans la langue de l’interface. Son fichier se trouve dans `bin/Documentation/Documentation.html` après installation.
 
+## Installer et mettre à jour avec CyInstaller
+
+Sous Windows x64, exécuter le setup hors ligne de CyBinaryLab. Choisir un dossier vide pour la première installation, par exemple `%LOCALAPPDATA%\Programs\CyBinaryLab`. Les réglages, dossiers d’analyse et conversations restent dans `%LOCALAPPDATA%\CyLabs\CyBinaryLab`. Une désinstallation standard les conserve. Les fichiers de preuve restent à leur emplacement d’origine.
+
+Dans une installation gérée, **Aide → Rechercher des mises à jour…** ouvre la fenêtre CyInstaller. Après accord, elle demande la fermeture normale de CyBinaryLab, applique la mise à jour et rouvre les preuves de la session. L’application confirme son premier affichage après la relance. Si CyInstaller signale des échecs répétés de démarrage, sa fenêtre propose le retour arrière. En cas de moteur ou d’enregistrement absent, utiliser un setup de confiance pour installer ou réparer l’application.
+
+Le dépôt de distribution actuel est privé. Distribuer le setup hors ligne par un canal de confiance. CyInstaller peut chercher des mises à jour en ligne lorsque `source.github` désigne des releases signées accessibles sans authentification. Activer `CYBINARYLAB_INSTALLER_AUTO_CHECK` à la compilation dans ce cas. Ce réglage respecte le canal et l’intervalle gérés par CyInstaller.
+
+### Produire le setup hors ligne
+
+Compiler l’application en Release avec la procédure ci-dessus. Utiliser le CLI et l’interface issus de la même compilation de CyInstaller 0.1.0. Le manifeste `.cyinstaller/cyinstaller.json` contient l’identifiant permanent et la clé publique. Garder le fichier `publisher.key` correspondant hors du dépôt et du paquet.
+
+```powershell
+./.cyinstaller/Build-Release.ps1 -BuildDirectory build/standalone `
+  -CyInstallerSource ../CyInstaller -OutputDirectory out/cyinstaller-0.5.0
+```
+
+Le script utilise par défaut la clé privée du profil Windows sous `CyInstaller/PublisherKeys/CyBinaryLab` dans `%LOCALAPPDATA%`. Fournir `-SigningKey` si elle se trouve ailleurs. Pour la version suivante, mettre à jour la version CMake et `CHANGELOG.md`, puis ajouter `-PreviousUpdate out/cyinstaller-0.5.0/update.json`. Conserver ensemble le setup, les archives, le manifeste signé et les sommes de contrôle de la release.
+
 ## Poser une question dans le chat intégré
 
 Ouvrir le fichier à analyser puis sélectionner **Chat IA**. Dans **Connexion au modèle**, choisir un fournisseur, vérifier l’URL et renseigner le modèle et, si nécessaire, la clé API. Choisir **Connecter**, puis poser une question telle que « Quels sont les premiers octets de `e1` et quel format indiquent-ils ? ».
