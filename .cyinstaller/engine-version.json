@@ -1,0 +1,10 @@
+{
+  "release": "v0.1.0",
+  "url": "https://github.com/MrMybal/CyInstaller/releases/tag/v0.1.0",
+  "published": "2026-11-28T21:04:19Z",
+  "verified_sha256": {
+    "cyinstall-win-x64.zip": "d7101dea81fcc572ceb12033638ec3a2367d02dc5f28fe80424b25193e2ae43d",
+    "cyinstall-linux-x64.zip": "139e5720dc2ce44e4664db1a3dc7f549908bbeb104bcd263be435118ae92edd6",
+    "cyinstaller.schema.json": "fd20b6eafb8a5dcb1dc968157c858d14f1a524b0c61b2c0bd5e88df00357e729"
+  }
+}

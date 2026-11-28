@@ -4,7 +4,7 @@ endif()
 option(CYBINARYLAB_APP_WITH_CHAT "Build the standalone application's AI chat" ON)
 if(CYBINARYLAB_APP_WITH_CHAT AND NOT TARGET CyUI::Core)
     function(cybinarylab_add_chat_cyui)
-        set(CYUI_MODULES DocumentViews)
+        set(CYUI_MODULES DocumentViews HexView)
         set(CYUI_BUILD_DEMO OFF)
         set(CYUI_BUILD_MARKDOWN_DEMO OFF)
         set(CYUI_BUILD_PORTABLE_DEMO OFF)
@@ -144,6 +144,7 @@ if(CYBINARYLAB_BUILD_TESTS)
     target_compile_definitions(CyBinaryLabDesktopSmoke PRIVATE CYBINARYLAB_DESKTOP_SMOKE)
     list(APPEND app_targets CyBinaryLabDesktopSmoke)
     add_test(NAME CyBinaryLabDesktopSmoke COMMAND CyBinaryLabDesktopSmoke
+        "${PROJECT_SOURCE_DIR}/tests/corpus/formats/documents.zip"
         "${PROJECT_SOURCE_DIR}/tests/fixtures/executable/sample-pe.bin")
     set_tests_properties(CyBinaryLabDesktopSmoke PROPERTIES TIMEOUT 30
         ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software;CYBINARYLAB_SMOKE_REPORT=${CMAKE_CURRENT_BINARY_DIR}/smoke-report.html")
@@ -161,6 +162,8 @@ foreach(target IN LISTS app_targets)
             COMMAND "${CMAKE_COMMAND}" "-Dfiles=$<TARGET_RUNTIME_DLLS:${target}>"
                 "-Ddestination=$<TARGET_FILE_DIR:${target}>" -P "${CMAKE_CURRENT_SOURCE_DIR}/runtime.cmake"
             VERBATIM)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set_target_properties(${target} PROPERTIES INSTALL_RPATH "$ORIGIN")
     endif()
 endforeach()
 
@@ -170,6 +173,8 @@ install(DIRECTORY "${PROJECT_SOURCE_DIR}/data/pronom/" DESTINATION "${CMAKE_INST
 if(WIN32)
     install(FILES $<TARGET_RUNTIME_DLLS:CyBinaryLabApp> $<TARGET_RUNTIME_DLLS:CyBinaryLabMcp>
         DESTINATION "${CMAKE_INSTALL_BINDIR}")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    install(IMPORTED_RUNTIME_ARTIFACTS CyTools::Communication LIBRARY DESTINATION "${CMAKE_INSTALL_BINDIR}")
 endif()
 
 set(notices "LICENCES")
@@ -195,6 +200,10 @@ install(FILES README.md DESTINATION "${CMAKE_INSTALL_DATADIR}/CyBinaryLab/app")
 
 if(CYBINARYLAB_BUILD_TESTS)
     find_package(Python3 QUIET COMPONENTS Interpreter)
+    add_executable(CyBinaryLabStorageTests tests/storage_paths.cpp)
+    target_include_directories(CyBinaryLabStorageTests PRIVATE src)
+    target_link_libraries(CyBinaryLabStorageTests PRIVATE CyMCP::Core)
+    add_test(NAME CyBinaryLabStorageTests COMMAND CyBinaryLabStorageTests)
     if(Python3_Interpreter_FOUND)
         add_test(NAME CyBinaryLabMcpStdio COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/mcp_stdio.py" "$<TARGET_FILE:CyBinaryLabMcp>"

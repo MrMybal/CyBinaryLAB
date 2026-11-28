@@ -1,11 +1,17 @@
 ---
 id: overview
-title: Getting started with CyBinaryLab
-description: Open an evidence file and find your way around the workspace.
+title: Discover CyBinaryLab
+description: Identify files, inspect their bytes and turn findings into a documented case.
 section: Guide
 order: 0
-revision: 3
+previous:
+next: quickstart
+revision: 6
 ---
+
+CyBinaryLab is a desktop workspace and a C++20 library for file and binary forensics. Start from a file's bytes, identify its format, inspect embedded content and compare it with another source. The desktop application opens evidence read-only; you choose where to save extracted files and reports.
+
+For a first investigation, follow [your first file analysis](doc:quickstart). For an existing task, use [the analysis guide](doc:analysis) or [troubleshooting](doc:troubleshooting). Developers can go directly to [library and UI integration](doc:library).
 
 ## Open a file {#open-a-file}
 
@@ -15,6 +21,13 @@ As soon as a file opens, CyBinaryLab identifies its format from the first bytes 
 
 ## Find your way around {#workspace}
 
+Before exploring the tools, choose how to run the application:
+
+- **Installed copy:** run the Windows `*-setup.exe` or Linux `*-setup.run` you received. On Linux, make the setup executable with `chmod +x`. Application data stays in your profile. On Ubuntu 24.04+, install the DEB with `sudo apt install ./CyBinaryLab-0.5.2-linux-x64.deb`. It lives in `/opt/mrmybal.cybinarylab` and retains per-user data. Choose RUN or DEB and retain that format.
+- **Portable copy:** extract the complete `*-portable.zip` into its own writable folder and run `bin/CyBinaryLab.exe` on Windows or `bin/CyBinaryLab` on Linux. Settings go to `UserData/config/settings.ini`; cases and conversations go to `UserData/data/cases` and `UserData/data/chat`. Keep the complete folder together when moving it. Evidence files remain at their original paths.
+
+**Help → Check for updates…** opens CyInstaller on either platform. A portable copy also includes **CyInstallerUpdate** at its root. Update availability depends on access to the release source. Use an offline setup or a new portable archive when that source is unavailable, and back up `UserData/` before manually replacing a portable copy.
+
 - The **toolbar** opens files, starts a comparison, jumps to an offset (**Ctrl+G**), finds bytes or text (**Ctrl+F**) and runs **Run full analysis** (**F5**).
 - The **sidebar** shows the open evidence and lists the pages: **Overview**, **Hex view** and **Case**, then the analyses (**Artifacts**, **Strings**, **Entropy**, **Executable**, **Disassembly**, **Rules**), the advanced tools (**Volumes**, **Compare**, **Bit planes**, **Carving**) and **AI Chat**. A badge shows how many results a page holds. **Ctrl+1** to **Ctrl+0** switch pages.
 - The **inspector** on the right decodes the selected bytes. Hide or show it with **View → Inspector**.
@@ -22,16 +35,37 @@ As soon as a file opens, CyBinaryLab identifies its format from the first bytes 
 
 Analyses run in the background, one after the other. Press **Esc** or **Cancel** to stop the running analysis and clear the queue. **View** also chooses the language and the theme; CyBinaryLab keeps these choices and the recent files for the next session.
 
-## Choose an analysis {#choose-an-analysis}
+## Choose your task {#choose-an-analysis}
 
 - [Run the full analysis and read the findings](doc:analysis#summary).
-- [Inspect bytes, compare files and recover artifacts](doc:analysis#hex).
+- [Inspect exact byte ranges](doc:analysis#hex), [compare two files](doc:analysis#compare) or [recover fragments](doc:analysis#recover).
 - [Keep a case, bookmark bytes and export a report](doc:case#report).
-- [Run YARA rules and browse disk images](doc:analysis#rules).
+- [Run YARA rules](doc:analysis#rules) or [browse disk images](doc:analysis#volumes).
 - [Ask questions about open evidence and resume a conversation](doc:chat#connect).
 - [Connect an external MCP client](doc:mcp#configuration).
 - [Integrate the C++20 engine or the CyUI panels](doc:library#build).
 
+## Install updates and migrate older versions {#updates}
+
+Version 0.5.2 uses explicit **GitHub trust**: HTTPS and SHA-256 hashes, without a cryptographic release signature. Obtain the package and `SHA256SUMS.txt` from the [0.5.2 release](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.2). Windows: `Get-FileHash <file> -Algorithm SHA256`. Linux: `sha256sum -c SHA256SUMS.txt` beside the downloaded files (missing assets are reported separately).
+
+The repository is private. Sign in to GitHub to download offline installers or portable archives. The embedded updater makes unauthenticated requests and cannot fetch these private assets; automatic checks are disabled by default. An inaccessible release does not establish that your version is current.
+
+**Existing Ed25519 installations, including 0.5.0, reject an ordinary update to GitHub trust.** Do not edit their trust state to bypass that protection. Use this explicit migration:
+
+1. Close CyBinaryLab and back up `%LOCALAPPDATA%/CyLabs/CyBinaryLab` on Windows, or `$XDG_DATA_HOME/CyLabs/CyBinaryLab` on Linux (default `~/.local/share/CyLabs/CyBinaryLab`). These contain settings, cases and conversations; back up evidence separately.
+2. For an installed copy, use its uninstaller **without deleting user data**, then run the new offline installer as a fresh installation. Keep the same data paths. The identity remains `mrmybal.cybinarylab`.
+3. For a portable copy, back up `UserData/`, extract the new complete `*-portable.zip` into a separate empty folder, then copy only `UserData/` into that copy. Start its `bin/CyBinaryLab`; keep the old copy until you have checked your settings, cases and conversations.
+4. Reopen the same evidence paths and confirm that cases and conversations are present.
+
+Subsequent updates within the same trust mode use this copy's local `_cyinstall` engine, preserve user data and can offer rollback when a previous version is available. A DEB installation uses APT to install the verified local DEB; package changes require administrator rights. No publisher APT repository is added. Complete `*-portable.zip` archives are for users; `*-portable-payload.zip` files belong to the updater.
+
 ## Try a sample {#try-a-sample}
 
-The source checkout includes `tests/corpus`. Open `formats/extension_changee.txt` and look at **Overview**: the identification shows its real format and warns that the extension does not match. The `documents` and `messages` folders contain short French samples for comparison and historical cipher exercises. Check the source folder `corriges` after completing an exercise.
+The source checkout includes `tests/corpus`. Open `formats/extension_changee.txt` and look at **Overview**: it identifies PDF content despite the `.txt` extension. [The first-analysis tutorial](doc:quickstart#investigate) walks through this sample. The `documents` and `messages` folders contain short French samples for comparison and historical cipher exercises. Check the source folder `corriges` after completing an exercise. These samples belong to the source checkout and may be absent from an installed application.
+
+## Read and navigate this manual {#manual}
+
+Use the page tree for topics, the page outline for sections and **Previous / Next** for the suggested learning path. Search at the top or press **Ctrl+K**; a result can open the matching section directly. Clear content or code-language filters if a search seems too narrow.
+
+The language selector keeps the same topic in English or French. **My space** in the header stores the manual's bookmarks and private notes in this browser. These reading notes are separate from [evidence bookmarks in a case](doc:case#bookmarks). See [reader troubleshooting](doc:troubleshooting#reader) if the manual or saved notes do not appear.

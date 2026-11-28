@@ -1,0 +1,12 @@
+title = "CyBinaryLab secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "private-key"
+
+[[rules.allowlists]]
+description = "Three literal PEM detection markers in the example YARA rule; no key material."
+regexTarget = "match"
+regexes = ['''^-----BEGIN RSA PRIVATE KEY-----"\s+\$ssh = "-----BEGIN OPENSSH PRIVATE KEY-----"\s+\$pkcs8 = "-----BEGIN PRIVATE KEY-----$''']

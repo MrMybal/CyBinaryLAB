@@ -5,12 +5,16 @@ description: Run the full analysis, examine ranges, interpret signatures and rec
 section: Guide
 parent: overview
 order: 10
-revision: 3
+previous: quickstart
+next: case
+revision: 4
 ---
+
+Start with the whole file, then narrow the scope when a finding needs closer inspection. Keep the source, offset and length with each observation. [The first-analysis tutorial](doc:quickstart) demonstrates the complete route to a report.
 
 ## Run the full analysis {#summary}
 
-Press **F5** or choose **Run full analysis**. CyBinaryLab computes the SHA-256, scans for embedded files, extracts strings, measures entropy and, when the build includes LIEF, inspects the executable. **Overview** then gathers the results:
+Press **F5** or choose **Run full analysis**. CyBinaryLab computes missing whole-file digests, reads the partition table if needed, scans for embedded files, extracts strings, measures entropy and, when the build includes LIEF, inspects the executable. It also compares the files when a second source is open. **Overview** then gathers the results:
 
 - **Identification** lists the formats recognized at the start of the file and warns when the extension does not match the content.
 - **Evidence** gives the size and the SHA-256, with **Copy** to record it.
@@ -18,13 +22,13 @@ Press **F5** or choose **Run full analysis**. CyBinaryLab computes the SHA-256, 
 - **Key findings** summarizes validated artifacts, high-entropy data, URLs and paths found in the strings, executable details and differences.
 - **Entropy profile** shows the whole file; click it to show those bytes.
 
-Every analysis page has a **Scope** switch. Choose **Selection** to limit the analyses to the bytes selected in the hex view, for example one partition of a disk image.
+Where an analysis offers **Scope**, choose **Selection** to inspect only the selected bytes, for example one partition of a disk image. Choose the whole-file scope to return to a complete scan. The initial identification, the partition-table read and the digests queued by **Run full analysis** still cover the whole evidence file.
 
 ## Inspect bytes {#hex}
 
-**Hex view** scrolls through the whole file. Click a byte, drag to select a range, or hold **Shift** to extend the selection; the arrow keys, **Page Up**, **Page Down**, **Home** and **End** move the cursor. Type an offset in the toolbar field, in hexadecimal or in decimal after `#`, and press **Enter**.
+**Hex view** scrolls through the whole file. Click a byte, drag to select a range, or hold **Shift** to extend the selection; use the keyboard to move the cursor. The widget's offset field accepts hexadecimal. Press **Ctrl+G** to enter a hexadecimal offset or a decimal offset prefixed with `#`, then press **Enter**.
 
-To find bytes, choose **Hex**, **Text** or **UTF-16** and type the pattern, for example `50 4B ?? ?4`. `??` matches any byte, and either nibble can be a wildcard, as in `?4` or `4?`. Move between matches with **F3** and **Shift+F3**. Matches, detected artifacts and differences are highlighted in the bytes and marked along the scroll bar. Right-click the selection to copy it, search for it, limit the analyses to it or export it.
+To find bytes, choose **Hex**, **Text** or **UTF-16** and type the pattern, for example `50 4B ?? ?4`. `??` matches any byte, and either nibble can be a wildcard, as in `?4` or `4?`. Move between matches with **F3** and **Shift+F3**. Matches, detected artifacts and differences are highlighted in the bytes and marked along the scroll bar. **Selection actions** lets you search for the selection, analyze it, bookmark it or export it. Right-click the bytes for hexadecimal or ASCII copying.
 
 The **inspector** decodes the bytes at the start of the selection as 8- to 64-bit integers, floating-point values, binary, Unix time, DOS date, FILETIME and GUID, in the byte order you choose. Click a value to copy it. It also decodes the selection as ASCII, UTF-8 or UTF-16 text and tells which executable section, artifact or structure field contains it. Record the source and offset when reporting a match.
 
@@ -36,7 +40,13 @@ The **inspector** decodes the bytes at the start of the selection as 8- to 64-bi
 
 Select **Contents** next to a validated ZIP to list its members, then **Extract…** to save one: CyBinaryLab decompresses it and checks its CRC. In builds with qpdf, **Attachments** next to a PDF lists its embedded files.
 
-With two sources open, **Compare** lists the replacements, insertions and deletions, and previews the bytes of the selected difference on both sides. Consider the offsets in both sources when reporting a change.
+## Compare two files {#compare}
+
+1. Open the primary evidence, then choose **File → Compare with file** (**Ctrl+Shift+O**) to open the second source.
+2. Open **Compare**, check the two filenames and the **Scope**, then choose **Compare files**. **Run full analysis** also queues this comparison when the second source is present.
+3. Select a difference to preview the bytes on both sides. The list distinguishes replacements, insertions and deletions; offsets can differ after realignment.
+
+**Expected result:** the page lists changed ranges or says that the compared ranges are identical. Record both sources and both offsets. If no comparison is available, [check the second source and run state](doc:troubleshooting#comparison).
 
 ## Recover and inspect {#recover}
 
@@ -59,3 +69,11 @@ Opening a file reads its partition table. **Volumes** lists the MBR or GPT parti
 ## Export evidence {#export}
 
 Select **Export…** next to a validated artifact or a rebuilt file, or press **Ctrl+E** to export the selection. CyBinaryLab writes the exact bytes to the file you choose and never modifies the evidence. For a rebuilt file, record the SHA-256 shown in **Carving** with the export.
+
+## Follow a finding to its evidence {#workflow}
+
+The graph connects the main tasks. Select a node to read its purpose and open its guide. Use **Explore graph** for panning and zooming; **Escape** leaves exploration. **Text view: nodes and connections** offers the same relationships as a searchable list. Enlarging the graph stays inside the manual window.
+
+```graph
+{"id":"investigation-flow","title":"From a lead to a documented finding","nodes":[{"id":"identify","title":"Identify and scan","description":"Recognize the format and run the analyses. A signature is a lead until its structure is checked.","x":0,"y":0,"outputs":[{"id":"next","label":"Finding","type":"exec"}],"link":"doc:analysis#summary"},{"id":"inspect","title":"Inspect the bytes","description":"Check the structure, source offset and length. High entropy alone does not establish encryption.","x":310,"y":0,"inputs":[{"id":"in","label":"Lead","type":"exec"}],"outputs":[{"id":"save","label":"Record","type":"exec"},{"id":"extract","label":"Extract","type":"exec"}],"link":"doc:analysis#hex"},{"id":"export","title":"Export an artifact","description":"Save validated content or selected bytes, preserving the origin and any reconstruction ranges.","x":620,"y":180,"inputs":[{"id":"in","label":"Bytes","type":"exec"}],"outputs":[{"id":"next","label":"Record","type":"exec"}],"link":"doc:analysis#export"},{"id":"case","title":"Document the case","description":"Bookmark the range, explain the finding and export a report of the analyses actually run.","x":930,"y":0,"inputs":[{"id":"in","label":"Finding","type":"exec"}],"link":"doc:case#report"}],"links":[{"from":["identify","next"],"to":["inspect","in"]},{"from":["inspect","save"],"to":["case","in"]},{"from":["inspect","extract"],"to":["export","in"]},{"from":["export","next"],"to":["case","in"]}]}
+```

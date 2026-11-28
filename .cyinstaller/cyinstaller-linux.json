@@ -1,0 +1,95 @@
+{
+  "$schema": "https://raw.githubusercontent.com/MrMybal/CyInstaller/main/schema/cyinstaller.schema.json",
+  "schema_version": 1,
+  "app": {
+    "id": "mrmybal.cybinarylab",
+    "name": "CyBinaryLab",
+    "publisher": "CyberAlien",
+    "description": {
+      "en": "Desktop workspace for file and binary forensics",
+      "fr": "Espace de travail pour l’analyse forensique des fichiers et des binaires"
+    }
+  },
+  "source": {
+    "github": "MrMybal/CyBinaryLAB"
+  },
+  "platforms": {
+    "linux": {
+      "archs": [
+        "x64"
+      ],
+      "main_executable": "bin/CyBinaryLab"
+    }
+  },
+  "portable": {
+    "linux": true,
+    "config": "UserData/config",
+    "data": "UserData/data",
+    "cache": "UserData/cache",
+    "logs": "UserData/logs"
+  },
+  "install": {
+    "scopes": [
+      "user"
+    ],
+    "default_scope": "user",
+    "default_dir": {
+      "user": "{programs}/CyBinaryLab"
+    },
+    "allow_custom_dir": true
+  },
+  "paths": {
+    "config": "{localappdata}/CyLabs/CyBinaryLab/settings.ini",
+    "data": "{localappdata}/CyLabs/CyBinaryLab/cases",
+    "cache": "{cache_home}/CyLabs/CyBinaryLab",
+    "logs": "{state_home}/CyLabs/CyBinaryLab/logs",
+    "extra": [
+      {
+        "path": "{localappdata}/CyLabs/CyBinaryLab/chat",
+        "category": "data"
+      }
+    ]
+  },
+  "files": {
+    "mutable": []
+  },
+  "integration": {
+    "shortcuts": [
+      {
+        "location": "start_menu",
+        "name": "{app.name}",
+        "target": "{install_dir}/bin/CyBinaryLab"
+      }
+    ]
+  },
+  "processes": {
+    "close_strategy": "graceful",
+    "graceful_timeout_s": 10,
+    "extra_names": [
+      "cybinarylab-mcp"
+    ]
+  },
+  "update": {
+    "channels": [
+      "stable",
+      "beta"
+    ],
+    "default_channel": "stable",
+    "check_interval_hours": 24,
+    "auto_download": false,
+    "confirm_startup": true
+  },
+  "signing": {
+    "mode": "github"
+  },
+  "linux_packages": {
+    "run": true,
+    "deb": {
+      "enabled": true,
+      "package": "cybinarylab",
+      "maintainer": "CyberAlien <9800352+MrMybal@users.noreply.github.com>",
+      "section": "utils",
+      "depends": "libc6 (>= 2.39), libstdc++6 (>= 13), libcurl4t64, libx11-6, libxext6, libxrandr2, libxcursor1, libxi6, libxfixes3"
+    }
+  }
+}

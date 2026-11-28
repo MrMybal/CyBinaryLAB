@@ -1,6 +1,6 @@
 {
   "name": "CyBinaryLab",
-  "version": "0.5.0",
+  "version": "0.5.2",
   "defaultLocale": "en",
   "locales": [
     { "code": "en", "label": "English" },
@@ -10,5 +10,5 @@
   "content": "manual",
   "assets": "assets",
   "out": "../Documentation",
-  "modules": []
+  "modules": ["graph"]
 }

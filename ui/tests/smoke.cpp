@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <limits>
 #include <string>
 
 namespace {
@@ -138,6 +139,11 @@ void smoke() {
         "The hex view scrolled to the selection");
     (void)draw(state, data);
     check(source.reads == reads, "Unchanged frames do not read again");
+
+    state.reveal({extent_size - 2, std::numeric_limits<Offset>::max()});
+    (void)draw(state, data);
+    check(state.selection() == Range{extent_size - 2, 2}, "A selection reaching past EOF is clipped before drawing");
+    state.reveal(sample);
 
     // Every page, in both languages, wide and narrow, with and without the inspector.
     for (const auto* locale : {"fr", "en"}) {

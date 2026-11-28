@@ -1,0 +1,10 @@
+/* Keep the graph canvas and node description readable when its text view is open.
+   The enlarged container scrolls as a whole rather than compressing its grid rows. */
+.cy-media.cy-graph.media-expanded {
+  display: block;
+}
+
+.cy-media.cy-graph.media-expanded > .media-stage {
+  height: min(470px, 55vh);
+  min-height: 240px;
+}

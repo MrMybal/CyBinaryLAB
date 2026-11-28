@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.2] - 2026-11-28
+<!-- cyinstaller: severity=recommended -->
+
+### Changed
+
+- Refresh CyInstaller from its latest published v0.1.0 release and explicitly use GitHub/HTTPS/SHA-256 trust without signing keys.
+- Add Linux x64 Debian packages alongside offline Windows EXE/Linux RUN installers and complete portable archives.
+- Preserve the permanent application identity and installed/portable data paths; reject portable paths escaping through symbolic links.
+- Document manual migration from Ed25519 installations, private-repository update limits and installation choices in English and French.
+- Retain CyDoc 0.2.0 navigation, stable links, guided tutorials, troubleshooting and offline diagrams.
+
+## [0.5.1] - 2026-11-28
+<!-- cyinstaller: severity=recommended -->
+
+### Changed
+
+- Integrate CyUI 1.3.0 HexView and clarify selection and comparison actions.
+- Update the offline reader to CyDoc 0.2.0, preserving existing page IDs and anchors.
+- Add a first-investigation tutorial, troubleshooting, accessible diagrams and bilingual reading paths.
+- Prepare Windows and Linux x64 offline installers and portable packages.
+
 ## [0.5.0] - 2026-11-26
 <!-- cyinstaller: severity=recommended -->
 

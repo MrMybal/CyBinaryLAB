@@ -1,11 +1,12 @@
 #include "case_file.hpp"
 #include "session.hpp"
+#include "storage_paths.hpp"
 #include "update_service.hpp"
 #ifdef CYBINARYLAB_APP_WITH_CHAT
 #include "evidence_chat.hpp"
 #endif
 
-#include <cyui/Core.h>
+#include <cyui/CyUI.h>
 #include <cymcp/core.hpp>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
@@ -16,12 +17,16 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <string_view>
 
 namespace {
 
 using namespace cybinarylab;
 using cybinarylab::app::Session;
 namespace fs = std::filesystem;
+
+static_assert(std::string_view{CYUI_VERSION} == "1.3.0" && CYUI_VERSION_NUM == 10300,
+    "Build the standalone app with CyUI 1.3.0 as documented in app/README.md");
 
 #ifdef CYBINARYLAB_DESKTOP_SMOKE
 constexpr bool smoke_test = true;
@@ -35,6 +40,9 @@ constexpr std::size_t max_recent = 8;
 fs::path from_utf8(std::string_view text) { return fs::path(std::u8string(text.begin(), text.end())); }
 
 fs::path preferences_root() {
+    if (const auto* base = SDL_GetBasePath()) {
+        if (const auto portable = app::portable_storage(from_utf8(base))) return portable->config;
+    }
 #ifdef _WIN32
     if (const auto* local = SDL_getenv("LOCALAPPDATA"); local && *local) {
         return from_utf8(local) / "CyLabs" / "CyBinaryLab";
@@ -42,6 +50,13 @@ fs::path preferences_root() {
 #endif
     const std::unique_ptr<char, decltype(&SDL_free)> pref(SDL_GetPrefPath("CyLabs", "CyBinaryLab"), SDL_free);
     return pref ? from_utf8(pref.get()) : fs::path{};
+}
+
+fs::path evidence_data_root() {
+    if (const auto* base = SDL_GetBasePath()) {
+        if (const auto portable = app::portable_storage(from_utf8(base))) return portable->data;
+    }
+    return preferences_root();
 }
 
 std::string tr(const char* english) {
@@ -628,7 +643,17 @@ private:
     }
 
 public:
-    // The bundled PRONOM catalogue, next to the executable or in the installed data folder.
+    void smoke_open_hex() { workspace_.show(ui::Page::hex); }
+
+    bool smoke_check_hex() const {
+        constexpr Range header{0, 4};
+        return workspace_.page() == ui::Page::hex && workspace_.selection() == header
+            && view_.search && !view_.search->hits.empty() && view_.search->hits.front() == header
+            && inspect_integer(*view_.source, header, ByteOrder::little_endian).unsigned_value == 0x04034b50
+            && view_.diff && !view_.diff->hunks.empty()
+            && std::ranges::any_of(view_.annotations, [&](const HexAnnotation& mark) { return mark.bytes.contains(header); });
+    }
+
     // Desktop test: bookmarks the first bytes and writes the report.
     bool smoke_report(const fs::path& path) {
         workspace_.reveal({0, 2});
@@ -638,10 +663,11 @@ public:
         view_.pronom = pronom_matches_;
         const auto html = app::build_report({case_.data(), session_.source(), view_, app_version});
         std::ofstream(path, std::ios::binary) << html;
-        return case_.data().bookmarks.size() == 1 && html.find("4D 5A") != std::string::npos
+        return case_.data().bookmarks.size() == 1 && html.find("50 4B") != std::string::npos
             && html.find(session_.digests().sha256) != std::string::npos;
     }
 
+    // The bundled PRONOM catalogue, next to the executable or in the installed data folder.
     void load_pronom() {
         const auto* base = SDL_GetBasePath();
         if (!base) return;
@@ -764,9 +790,7 @@ private:
         }
         if (ImGui::BeginMenu(label("Help").c_str())) {
             if (ImGui::MenuItem(label("User manual").c_str(), "F1")) open_manual(session_);
-#ifdef _WIN32
             if (ImGui::MenuItem(label("Check for updates…").c_str(), nullptr, false, !updates_.busy())) open_update_window(false);
-#endif
             ImGui::EndMenu();
         }
         ImGui::EndMainMenuBar();
@@ -1049,14 +1073,14 @@ int main(int argc, char** argv) {
         App app(desktop, session, settings, updates);
         app.load_pronom();
         if constexpr (!smoke_test) {
-            const auto root = preferences_root();
+            const auto root = evidence_data_root();
             if (!root.empty()) app.set_case_root(root / "cases");
         }
         if (!evidence.empty()) app.open(evidence.front());
         if (evidence.size() == 2) app.open(evidence.back(), true);
 #ifdef CYBINARYLAB_APP_WITH_CHAT
         if constexpr (!smoke_test) {
-            const auto root = preferences_root();
+            const auto root = evidence_data_root();
             app.chat_.set_history_root(root.empty() ? root : root / "chat");
         }
 #endif
@@ -1067,8 +1091,12 @@ int main(int argc, char** argv) {
         bool done = false;
         int frames = 0;
         if constexpr (smoke_test) {
-            if (!session.source().bytes) throw std::runtime_error("Desktop test requires a fixture");
-            session.submit(ui::AnalyzeRequest{ui::AnalysisKind::full, session.source().bytes->extent()});
+            if (!session.source().bytes || !session.comparison().bytes) {
+                throw std::runtime_error("Desktop test requires two fixtures");
+            }
+            const auto extent = session.source().bytes->extent();
+            session.submit(ui::AnalyzeRequest{ui::AnalysisKind::full, extent});
+            session.submit(ui::HexSearchRequest{extent, parse_hex_pattern("5? ?B ?? 04")});
             if (const auto* path = SDL_getenv("CYBINARYLAB_SMOKE_CAPTURE"); path && *path) desktop.capture = path;
         }
         while (!done) {
@@ -1086,8 +1114,13 @@ int main(int argc, char** argv) {
             app.poll_updates(done);
             if constexpr (smoke_test) {
                 const auto view = session.view();
+                if (frames == 2) app.smoke_open_hex();
                 if (++frames >= 4 && !view.busy) {
                     if (!view.entropy || view.entropy->empty() || ImGui::GetDrawData()->TotalVtxCount == 0) return 2;
+                    if (!app.smoke_check_hex()) {
+                        std::cerr << "Hex view did not preserve the search hit, inspection, diff and annotations\n";
+                        return 4;
+                    }
                     if (const auto* report = SDL_getenv("CYBINARYLAB_SMOKE_REPORT"); report && *report) {
                         return app.smoke_report(from_utf8(report)) ? 0 : 3;
                     }

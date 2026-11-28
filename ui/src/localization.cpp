@@ -31,7 +31,6 @@ void register_translations() {
         {"cybinarylab.ui.The result reached a configured limit.", "Le résultat a atteint une limite configurée."},
         {"cybinarylab.ui.No row matches the filter.", "Aucune ligne ne correspond au filtre."},
         {"cybinarylab.ui.Copied to the clipboard", "Copié dans le presse-papiers"},
-        {"cybinarylab.ui.Only the first MiB was copied.", "Seul le premier Mio a été copié."},
         {"cybinarylab.ui.Filter", "Filtrer"},
         {"cybinarylab.ui.Open", "Ouvrir"},
         {"cybinarylab.ui.Run", "Lancer"},
@@ -67,8 +66,6 @@ void register_translations() {
         {"cybinarylab.ui.No evidence open", "Aucune preuve ouverte"},
         {"cybinarylab.ui.Open a file or drop it on the window to identify it, inspect its bytes and recover embedded artifacts.", "Ouvrez un fichier ou déposez-le sur la fenêtre pour l’identifier, inspecter ses octets et récupérer les artefacts intégrés."},
         {"cybinarylab.ui.Open file…", "Ouvrir un fichier…"},
-        {"cybinarylab.ui.Empty source", "Source vide"},
-        {"cybinarylab.ui.There are no bytes to display.", "Il n’y a aucun octet à afficher."},
 
         // Overview.
         {"cybinarylab.ui.Run full analysis", "Analyse complète"},
@@ -112,7 +109,6 @@ void register_translations() {
 
         // Hex view.
         {"cybinarylab.ui.Offset (hex or #decimal)", "Offset (hexa ou #décimal)"},
-        {"cybinarylab.ui.Go to offset (Ctrl+G)", "Aller à l’offset (Ctrl+G)"},
         {"cybinarylab.ui.Hex", "Hexa"},
         {"cybinarylab.ui.Text", "Texte"},
         {"cybinarylab.ui.Bytes, e.g. 50 4B ?? 04", "Octets, p. ex. 50 4B ?? 04"},
@@ -125,9 +121,8 @@ void register_translations() {
         {"cybinarylab.ui.Previous match (Shift+F3)", "Correspondance précédente (Maj+F3)"},
         {"cybinarylab.ui.Next match (F3)", "Correspondance suivante (F3)"},
         {"cybinarylab.ui.Enter an offset inside the file: hexadecimal, or decimal after #.", "Saisissez un offset compris dans le fichier : hexadécimal, ou décimal après #."},
-        {"cybinarylab.ui.Copy as hex", "Copier en hexadécimal"},
-        {"cybinarylab.ui.Copy as text", "Copier en texte"},
         {"cybinarylab.ui.Copy offset", "Copier l’offset"},
+        {"cybinarylab.ui.Selection actions", "Actions de sélection"},
         {"cybinarylab.ui.Select all", "Tout sélectionner"},
         {"cybinarylab.ui.Find these bytes", "Rechercher ces octets"},
         {"cybinarylab.ui.Analyze this selection", "Analyser cette sélection"},

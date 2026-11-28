@@ -4,13 +4,14 @@ Module C++20 sous licence MIT pour intégrer les vues forensiques de CyBinaryLab
 
 ## Intégration CMake
 
-Ajouter `ui/` comme sous-projet après CyBinaryLab et CyUI. `CyBinaryLab::UI` réutilise la cible `CyUI::Core` de l’hôte et, à travers elle, la même instance de Dear ImGui.
+Ajouter `ui/` comme sous-projet après CyBinaryLab et CyUI 1.3.0 ou plus récent. Activer `HexView` dans `CYUI_MODULES`. `CyBinaryLab::UI` réutilise la cible `CyUI::HexView` de l’hôte et la même instance de Dear ImGui.
 
 ```cmake
 find_package(CyBinaryLab 0.5 CONFIG REQUIRED)
 
 # Si CyUI fait déjà partie du projet, réutiliser sa cible CyUI::Core.
 set(CYUI_IMGUI_TARGET MyAppImGui)
+list(APPEND CYUI_MODULES HexView)
 set(CYUI_BUILD_AUDIO OFF)
 set(CYUI_BUILD_GALLERY OFF)
 add_subdirectory(external/CyUI cyui)
@@ -60,7 +61,7 @@ ImGui::End();
 |---|---|
 | Vue d’ensemble | Identification du format, incohérence d’extension, taille et SHA‑256, état de chaque analyse, constats principaux et profil d’entropie cliquable. |
 | Dossier | Numéro de dossier, analyste, notes, signets sur des plages d’octets, chronologie et export du rapport (`HostAction::export_report`). |
-| Vue hexadécimale | Défilement continu sur toute la source (lecture des seules lignes visibles), sélection à la souris, Maj + clic et clavier, aller à un offset hexadécimal ou `#décimal`, recherche hexa à jokers, texte ou UTF‑16 avec navigation F3 / Maj+F3, surlignage des signatures, différences et correspondances, repères dans la barre de défilement et menu contextuel de copie et d’export. |
+| Vue hexadécimale | Défilement continu sur toute la source (lecture des seules lignes visibles), sélection à la souris, Maj + clic et clavier, champ d’offset hexadécimal, recherche hexa à jokers, texte ou UTF‑16 avec navigation F3 / Maj+F3, surlignage des signatures, différences et correspondances, repères dans la barre de défilement. **Actions de sélection** propose recherche, analyse, signet et export ; le clic droit copie les octets en hexa ou ASCII. L’hôte autonome ajoute la saisie hexadécimale ou `#décimale` avec Ctrl+G. |
 | Artefacts | Signatures avec statut de validation, filtre, export des fichiers validés, arbre de structure, contenu des ZIP et pièces jointes des PDF avec extraction. |
 | Chaînes | Chaînes ASCII filtrables avec longueur minimale et catégorie (URL, chemin, e‑mail, registre, module). |
 | Entropie | Courbe cliquable, statistiques et régions à forte entropie. |
@@ -76,7 +77,9 @@ Les pages de résultats affichent une vue hexadécimale sous la liste, séparée
 
 `WorkspaceState::reveal(range)` sélectionne une plage. `focus_offset()` et `focus_search()` ouvrent la vue hexadécimale sur le champ correspondant. Si une nouvelle source peut réutiliser l’adresse de la précédente, appeler `forget_source()`.
 
-Les vues `draw_hex_view`, `draw_artifacts_view`, `draw_triage_view`, `draw_executable_view`, `draw_disassembly_view` et `draw_diff_view` restent disponibles pour composer une autre disposition. `draw_hex_view` reçoit des `HexHighlight` et renvoie la commande choisie dans son menu contextuel.
+Le manuel CyDoc 0.2.0 décrit [l’intégration des panneaux](../Documentation/Documentation.html#/fr/library/ui), [les analyses](../Documentation/Documentation.html#/fr/analysis) et [leurs limites](../Documentation/Documentation.html#/fr/troubleshooting/backends). Les mêmes sujets sont disponibles dans [l’édition anglaise](../Documentation/Documentation.html#/en/library/ui).
+
+Les vues `draw_hex_view`, `draw_artifacts_view`, `draw_triage_view`, `draw_executable_view`, `draw_disassembly_view` et `draw_diff_view` restent disponibles pour composer une autre disposition. `draw_hex_view` reçoit des `HexHighlight`, affiche les octets avec `CyUI::HexView` et renvoie la commande choisie dans **Actions de sélection**.
 
 ## Traiter les demandes
 

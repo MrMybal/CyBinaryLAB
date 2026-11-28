@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(CyBinaryLab VERSION 0.5.0 LANGUAGES C CXX)
+project(CyBinaryLab VERSION 0.5.2 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
 include(GenerateExportHeader)

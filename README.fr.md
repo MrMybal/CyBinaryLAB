@@ -8,7 +8,7 @@
     <td width="400" align="center" valign="middle"><strong>CyBinaryLab</strong></td>
     <td width="300" align="right" valign="top">
       <sub>Licence</sub><br><a href="LICENSE"><strong>MIT</strong></a><br>
-      <sub>Version</sub><br><a href="VERSION.fr.md"><strong>0.5.0</strong></a>
+      <sub>Version</sub><br><a href="VERSION.fr.md"><strong>0.5.2</strong></a>
     </td>
   </tr>
 </table>
@@ -51,6 +51,34 @@ target_link_libraries(mon_application PRIVATE CyBinaryLab::CyBinaryLab)
 
 La [référence de la bibliothèque](docs/library.fr.md) contient des exemples d’API, la configuration des backends et les limites du carving et du désassemblage. Les [notes de version](VERSION.fr.md) précisent les plateformes vérifiées et la compatibilité.
 
+## Téléchargements — 0.5.2
+
+Téléchargez depuis la [release 0.5.2](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.2) :
+
+| Système | Installateur | Portable |
+|---|---|---|
+| Windows x64 | [Setup EXE](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-win-x64-setup.exe) | [ZIP complet](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-win-x64-portable.zip) |
+| Linux x64 · Ubuntu 24.04+ | [Setup RUN](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64-setup.run) · [Paquet DEB](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64.deb) | [ZIP complet](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64-portable.zip) |
+
+Vérifiez les téléchargements avec `SHA256SUMS.txt` de cette release. La confiance repose explicitement sur GitHub, HTTPS et SHA-256, sans signature cryptographique de release. Le dépôt reste privé : connectez-vous à GitHub pour les paquets hors ligne. L’updater embarqué ne peut pas lire les assets privés sans authentification ; les recherches en ligne sont désactivées par défaut et aucun jeton n’est embarqué.
+
+**Depuis la 0.5.0 ou un build Ed25519 ?** Une mise à jour ordinaire refuse ce changement de confiance. Suivez la [migration conservant les données](Documentation/Documentation.html#/fr/overview/updates) : fermez l’application, sauvegardez ses données, désinstallez l’ancienne version en conservant les données, puis installez la 0.5.2 à neuf. Pour une copie portable, extrayez dans un dossier distinct et transférez uniquement `UserData/`.
+
+## Documentation
+
+Les paquets sont préparés pour Windows x64 et Linux x64 : `*-setup.exe` / `*-setup.run` / `*.deb` pour l’installation et `*-portable.zip` pour une copie extraite. Lancez l’application portable depuis `bin/` ; ses réglages, dossiers et conversations restent dans `UserData/`. Le build Linux cible Ubuntu 24.04 ou plus récent, avec libcurl et un bureau X11 ou Wayland. Consultez [l’installation et l’usage portable](Documentation/Documentation.html#/fr/overview/workspace).
+
+Le [manuel anglais](Documentation/Documentation.html#/en/overview) et le [manuel français](Documentation/Documentation.html#/fr/overview) complets utilisent **CyDoc 0.2.0** ([9837f81](https://github.com/MrMybal/CyDoc/tree/9837f81)). Ouvrez le HTML localement ou appuyez sur **F1** dans l’application. Conservez le dossier `Documentation/` complet ; la lecture ne demande ni Node.js ni serveur web.
+
+| Point de départ | Guide |
+|---|---|
+| Première investigation | [Identifier un PDF déguisé, annoter son en-tête et exporter un rapport](Documentation/Documentation.html#/fr/quickstart) |
+| Tâches courantes | [Analyser et comparer](Documentation/Documentation.html#/fr/analysis) · [Tenir un dossier](Documentation/Documentation.html#/fr/case) |
+| Connexions et intégration | [Chat IA](Documentation/Documentation.html#/fr/chat) · [MCP](Documentation/Documentation.html#/fr/mcp) · [C++20 et CyUI](Documentation/Documentation.html#/fr/library) |
+| En cas de problème | [Dépannage](Documentation/Documentation.html#/fr/troubleshooting) |
+
+Les sources et instructions de génération sont dans [.CyDocBuild/](.CyDocBuild/README.md). Les consignes pour les assistants restent séparées dans [DocAI.md](Documentation/DocAI.md).
+
 ---
 
 ## Licence
@@ -63,5 +91,5 @@ CyBinaryLab est disponible sous [licence MIT](LICENSE).
 | Données PRONOM et DROID | [Notice PRONOM](data/pronom/NOTICE.md) · [DROID BSD-3-Clause](https://github.com/digital-preservation/droid/blob/develop/LICENSE) | Catalogue fourni et moteur de signatures externe |
 | LIEF, Capstone | [Apache-2.0](third_party/lief/LICENSE.txt) · [BSD-3-Clause](third_party/capstone/LICENSE.TXT) · [Notice LLVM](third_party/capstone/LICENSE_LLVM.TXT) | Analyse optionnelle des exécutables |
 | qpdf, libjpeg | [Apache-2.0](https://qpdf.readthedocs.io/en/stable/license.html) · [Notices libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/3.1.3/LICENSE.md) | Backends PDF et JPEG optionnels. This software is based in part on the work of the Independent JPEG Group. |
-| SDL3, CyUI, CyToolsCore, CyMCPSDK | [SDL zlib](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt) · [CyUI MIT](https://github.com/MrMybal/CyUI/blob/e8ccec0a96ed820fc46e86059e010efafcef687e/LICENSE) · [CyToolsCore MIT](https://github.com/MrMybal/CyToolsCore/blob/main/LICENSE) · [CyMCPSDK MIT](https://github.com/MrMybal/CyMCPSDK/blob/main/LICENSE) | Application autonome optionnelle. L’installation inclut les notices du runtime dans `LICENCES/`. |
+| SDL3, CyUI, CyToolsCore, CyMCPSDK | [SDL zlib](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt) · [CyUI MIT](https://github.com/MrMybal/CyUI/blob/1e9ed1f5fb6981fb54644184766c44a3cb93691e/LICENSE) · [CyToolsCore MIT](https://github.com/MrMybal/CyToolsCore/blob/main/LICENSE) · [CyMCPSDK MIT](https://github.com/MrMybal/CyMCPSDK/blob/main/LICENSE) | Application autonome optionnelle. L’installation inclut les notices du runtime dans `LICENCES/`. |
 | CyDoc | [MIT](Documentation/DocData/assets/CyDoc-LICENSE.txt) | Lecteur du manuel hors ligne |

@@ -3,6 +3,7 @@
 #include "detail.hpp"
 
 #include <cctype>
+#include <charconv>
 #include <functional>
 #include <optional>
 

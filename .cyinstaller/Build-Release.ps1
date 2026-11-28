@@ -5,7 +5,6 @@ param(
     [Parameter(Mandatory)] [string] $OutputDirectory,
     [string] $EngineDirectory,
     [string] $CMake = 'cmake',
-    [string] $SigningKey = (Join-Path $env:LOCALAPPDATA 'CyInstaller/PublisherKeys/CyBinaryLab/publisher.key'),
     [string] $Changelog = (Join-Path $PSScriptRoot '../CHANGELOG.md'),
     [string] $PreviousUpdate
 )
@@ -17,10 +16,6 @@ $source = (Resolve-Path -LiteralPath $CyInstallerSource).Path
 if (-not $EngineDirectory) { $EngineDirectory = Join-Path $source 'build/bin/Release' }
 $engine = (Resolve-Path -LiteralPath $EngineDirectory).Path
 $cli = Join-Path $engine 'cyinstall.exe'
-$key = (Resolve-Path -LiteralPath $SigningKey).Path
-if ($key.StartsWith(($project.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'Keep the CyBinaryLab signing key outside the source repository.'
-}
 if (-not (Test-Path -LiteralPath (Join-Path $engine 'cyinstall-ui.exe') -PathType Leaf)) {
     throw 'Use a matching CyInstaller CLI and UI in the same directory.'
 }
@@ -49,7 +44,7 @@ try {
     }
     $arguments = @('release', '--manifest', $manifest, '--changelog', $Changelog,
         '--app-dir', $payload, '--version', $version, '--platform', 'win-x64',
-        '--out', $OutputDirectory, '--key', $key, '--no-websetup')
+        '--out', $OutputDirectory, '--no-websetup')
     if ($PreviousUpdate) { $arguments += @('--previous', (Resolve-Path -LiteralPath $PreviousUpdate).Path) }
     & $cli @arguments
     if ($LASTEXITCODE -ne 0) { throw "CyInstaller release failed ($LASTEXITCODE)." }

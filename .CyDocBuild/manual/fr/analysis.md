@@ -5,12 +5,16 @@ description: Lancer l’analyse complète, examiner des plages, interpréter les
 section: Guide
 parent: overview
 order: 10
-sourceRevision: 3
+previous: quickstart
+next: case
+sourceRevision: 4
 ---
+
+Commencez par le fichier entier, puis réduisez la portée lorsqu’un constat demande un examen précis. Conservez la source, l’offset et la longueur avec chaque observation. [Le tutoriel de première analyse](doc:quickstart) présente le parcours complet jusqu’au rapport.
 
 ## Lancer l’analyse complète {#summary}
 
-Appuyez sur **F5** ou choisissez **Analyse complète**. CyBinaryLab calcule le SHA-256, recherche les fichiers intégrés, extrait les chaînes, mesure l’entropie et, si la compilation inclut LIEF, inspecte l’exécutable. La **Vue d’ensemble** réunit ensuite les résultats :
+Appuyez sur **F5** ou choisissez **Analyse complète**. CyBinaryLab calcule les empreintes manquantes du fichier entier, lit au besoin la table de partitions, recherche les fichiers intégrés, extrait les chaînes, mesure l’entropie et, si la compilation inclut LIEF, inspecte l’exécutable. Il compare aussi les fichiers lorsqu’une seconde source est ouverte. La **Vue d’ensemble** réunit ensuite les résultats :
 
 - **Identification** liste les formats reconnus au début du fichier et signale une extension qui ne correspond pas au contenu.
 - **Preuve** donne la taille et le SHA-256, avec **Copier** pour le consigner.
@@ -18,13 +22,13 @@ Appuyez sur **F5** ou choisissez **Analyse complète**. CyBinaryLab calcule le S
 - **Constats principaux** résume les artefacts validés, les données à forte entropie, les URL et chemins trouvés dans les chaînes, les détails de l’exécutable et les différences.
 - **Profil d’entropie** montre tout le fichier ; cliquez dessus pour afficher ces octets.
 
-Chaque page d’analyse possède un sélecteur **Portée**. Choisissez **Sélection** pour limiter les analyses aux octets sélectionnés dans la vue hexadécimale, par exemple une partition d’une image disque.
+Lorsqu’une analyse propose **Portée**, choisissez **Sélection** pour examiner uniquement les octets sélectionnés, par exemple une partition d’une image disque. Choisissez le fichier entier pour revenir à une analyse complète. L’identification initiale, la lecture de la table de partitions et les empreintes mises en file par **Analyse complète** portent toujours sur la preuve entière.
 
 ## Inspecter les octets {#hex}
 
-La **Vue hexadécimale** fait défiler tout le fichier. Cliquez sur un octet, faites glisser pour sélectionner une plage ou maintenez **Maj** pour étendre la sélection ; les flèches, **Page préc.**, **Page suiv.**, **Début** et **Fin** déplacent le curseur. Saisissez un offset dans le champ de la barre, en hexadécimal ou en décimal après `#`, puis appuyez sur **Entrée**.
+La **Vue hexadécimale** fait défiler tout le fichier. Cliquez sur un octet, faites glisser pour sélectionner une plage ou maintenez **Maj** pour étendre la sélection ; utilisez le clavier pour déplacer le curseur. Le champ d’offset du widget accepte l’hexadécimal. Appuyez sur **Ctrl+G** pour saisir un offset hexadécimal ou un offset décimal précédé de `#`, puis sur **Entrée**.
 
-Pour rechercher des octets, choisissez **Hexa**, **Texte** ou **UTF-16** et saisissez le motif, par exemple `50 4B ?? ?4`. `??` accepte n’importe quel octet, et chaque quartet peut être un joker, comme dans `?4` ou `4?`. Passez d’une correspondance à l’autre avec **F3** et **Maj+F3**. Les correspondances, les artefacts détectés et les différences sont surlignés dans les octets et repérés le long de la barre de défilement. Un clic droit sur la sélection permet de la copier, de la rechercher, d’y limiter les analyses ou de l’exporter.
+Pour rechercher des octets, choisissez **Hexa**, **Texte** ou **UTF-16** et saisissez le motif, par exemple `50 4B ?? ?4`. `??` accepte n’importe quel octet, et chaque quartet peut être un joker, comme dans `?4` ou `4?`. Passez d’une correspondance à l’autre avec **F3** et **Maj+F3**. Les correspondances, les artefacts détectés et les différences sont surlignés dans les octets et repérés le long de la barre de défilement. **Actions de sélection** permet de rechercher la sélection, de l’analyser, d’y poser un signet ou de l’exporter. Faites un clic droit sur les octets pour les copier en hexadécimal ou en ASCII.
 
 L’**inspecteur** décode les octets au début de la sélection en entiers de 8 à 64 bits, flottants, binaire, heure Unix, date DOS, FILETIME et GUID, dans l’ordre des octets choisi. Cliquez sur une valeur pour la copier. Il décode aussi la sélection en texte ASCII, UTF-8 ou UTF-16 et indique la section d’exécutable, l’artefact ou le champ de structure qui la contient. Notez la source et l’offset lorsque vous signalez une correspondance.
 
@@ -36,7 +40,13 @@ L’**inspecteur** décode les octets au début de la sélection en entiers de 8
 
 Choisissez **Contenu** à côté d’un ZIP validé pour lister ses membres, puis **Extraire…** pour en enregistrer un : CyBinaryLab le décompresse et vérifie son CRC. Dans les compilations avec qpdf, **Pièces jointes** à côté d’un PDF liste ses fichiers intégrés.
 
-Avec deux sources ouvertes, **Comparaison** liste les remplacements, insertions et suppressions, et affiche côte à côte les octets de la différence choisie. Tenez compte des offsets dans les deux sources lorsque vous signalez une modification.
+## Comparer deux fichiers {#compare}
+
+1. Ouvrez la preuve principale, puis choisissez **Fichier → Comparer avec un fichier** (**Ctrl+Maj+O**) pour ouvrir la seconde source.
+2. Ouvrez **Comparaison**, vérifiez les deux noms de fichiers et la **Portée**, puis choisissez **Comparer les fichiers**. **Analyse complète** met aussi cette comparaison en file lorsque la seconde source est présente.
+3. Sélectionnez une différence pour afficher les octets des deux côtés. La liste distingue remplacements, insertions et suppressions ; les offsets peuvent différer après réalignement.
+
+**Résultat attendu :** la page liste les plages modifiées ou indique que les plages comparées sont identiques. Consignez les deux sources et leurs offsets respectifs. Si la comparaison est absente, [vérifiez la seconde source et l’état de l’analyse](doc:troubleshooting#comparison).
 
 ## Récupérer et inspecter {#recover}
 
@@ -59,3 +69,11 @@ L’ouverture d’un fichier lit sa table de partitions. **Volumes** liste les p
 ## Exporter une preuve {#export}
 
 Choisissez **Exporter…** à côté d’un artefact validé ou d’un fichier reconstruit, ou appuyez sur **Ctrl+E** pour exporter la sélection. CyBinaryLab écrit les octets exacts dans le fichier choisi et ne modifie jamais la preuve. Pour un fichier reconstruit, consignez avec l’export le SHA-256 affiché dans **Carving**.
+
+## Relier un constat à ses octets {#workflow}
+
+Le graphe relie les tâches principales. Sélectionnez un nœud pour lire son rôle et ouvrir son guide. Utilisez **Explorer le graphe** pour déplacer et zoomer ; **Échap** quitte l’exploration. **Vue textuelle : nœuds et connexions** présente les mêmes relations sous forme de liste avec recherche. L’agrandissement du graphe reste dans la fenêtre du manuel.
+
+```graph
+{"id":"investigation-flow","title":"D’une piste à un constat documenté","nodes":[{"id":"identify","title":"Identifier et analyser","description":"Reconnaître le format et lancer les analyses. Une signature reste une piste tant que sa structure n’est pas vérifiée.","x":0,"y":0,"outputs":[{"id":"next","label":"Constat","type":"exec"}],"link":"doc:analysis#summary"},{"id":"inspect","title":"Inspecter les octets","description":"Vérifier la structure, l’offset d’origine et la longueur. Une forte entropie ne suffit pas à établir un chiffrement.","x":310,"y":0,"inputs":[{"id":"in","label":"Piste","type":"exec"}],"outputs":[{"id":"save","label":"Consigner","type":"exec"},{"id":"extract","label":"Extraire","type":"exec"}],"link":"doc:analysis#hex"},{"id":"export","title":"Exporter un artefact","description":"Enregistrer le contenu validé ou les octets sélectionnés, en conservant l’origine et les plages de reconstruction éventuelles.","x":620,"y":180,"inputs":[{"id":"in","label":"Octets","type":"exec"}],"outputs":[{"id":"next","label":"Consigner","type":"exec"}],"link":"doc:analysis#export"},{"id":"case","title":"Documenter le dossier","description":"Poser un signet sur la plage, expliquer le constat et exporter un rapport des analyses effectivement exécutées.","x":930,"y":0,"inputs":[{"id":"in","label":"Constat","type":"exec"}],"link":"doc:case#report"}],"links":[{"from":["identify","next"],"to":["inspect","in"]},{"from":["inspect","save"],"to":["case","in"]},{"from":["inspect","extract"],"to":["export","in"]},{"from":["export","next"],"to":["case","in"]}]}
+```

@@ -10,14 +10,52 @@
       "fr": "Espace de travail pour l’analyse forensique des fichiers et des binaires"
     }
   },
-  "source": { "github": "MrMybal/CyBinaryLAB" },
-  "platforms": {
-    "windows": { "archs": ["x64"], "main_executable": "bin/CyBinaryLab.exe" }
+  "source": {
+    "github": "MrMybal/CyBinaryLAB"
   },
+  "platforms": {
+    "windows": {
+      "archs": [
+        "x64"
+      ],
+      "main_executable": "bin/CyBinaryLab.exe"
+    },
+    "linux": {
+      "archs": [
+        "x64"
+      ],
+      "main_executable": "bin/CyBinaryLab"
+    }
+  },
+  "portable": {
+    "windows": true,
+    "linux": true,
+    "config": "UserData/config",
+    "data": "UserData/data",
+    "cache": "UserData/cache",
+    "logs": "UserData/logs"
+  },
+  "options": [
+    {
+      "id": "release_os",
+      "type": "string",
+      "default": "{os}",
+      "pattern": "^(win|linux)$",
+      "modifiable": false,
+      "when": {
+        "option": "release_os",
+        "equals": "hidden"
+      }
+    }
+  ],
   "install": {
-    "scopes": ["user"],
+    "scopes": [
+      "user"
+    ],
     "default_scope": "user",
-    "default_dir": { "user": "{programs}/CyBinaryLab" },
+    "default_dir": {
+      "user": "{programs}/CyBinaryLab"
+    },
     "allow_custom_dir": true
   },
   "paths": {
@@ -26,28 +64,66 @@
     "cache": "{localappdata}/CyLabs/CyBinaryLab/cache",
     "logs": "{localappdata}/CyLabs/CyBinaryLab/logs",
     "extra": [
-      { "path": "{localappdata}/CyLabs/CyBinaryLab/chat", "category": "data" }
+      {
+        "path": "{localappdata}/CyLabs/CyBinaryLab/chat",
+        "category": "data"
+      }
     ]
   },
-  "files": { "mutable": [] },
+  "files": {
+    "mutable": []
+  },
   "integration": {
     "shortcuts": [
-      { "location": "start_menu", "name": "{app.name}", "target": "{install_dir}/bin/CyBinaryLab.exe" }
+      {
+        "location": "start_menu",
+        "name": "{app.name}",
+        "target": "{install_dir}/bin/CyBinaryLab.exe",
+        "when": {
+          "option": "release_os",
+          "equals": "win"
+        }
+      },
+      {
+        "location": "start_menu",
+        "name": "{app.name}",
+        "target": "{install_dir}/bin/CyBinaryLab",
+        "when": {
+          "option": "release_os",
+          "equals": "linux"
+        }
+      }
     ]
   },
   "processes": {
     "close_strategy": "graceful",
     "graceful_timeout_s": 10,
-    "extra_names": ["cybinarylab-mcp.exe"]
+    "extra_names": [
+      "cybinarylab-mcp.exe",
+      "cybinarylab-mcp"
+    ]
   },
   "update": {
-    "channels": ["stable", "beta"],
+    "channels": [
+      "stable",
+      "beta"
+    ],
     "default_channel": "stable",
     "check_interval_hours": 24,
     "auto_download": false,
     "confirm_startup": true
   },
   "signing": {
-    "publisher_key": "ed25519:Q7UrnrslEvkrPRt0yV+mp+MMIU4zOCCvkytfmSnbZMA="
+    "mode": "github"
+  },
+  "linux_packages": {
+    "run": true,
+    "deb": {
+      "enabled": true,
+      "package": "cybinarylab",
+      "maintainer": "CyberAlien <9800352+MrMybal@users.noreply.github.com>",
+      "section": "utils",
+      "depends": "libc6 (>= 2.39), libstdc++6 (>= 13), libcurl4t64, libx11-6, libxext6, libxrandr2, libxcursor1, libxi6, libxfixes3"
+    }
   }
 }

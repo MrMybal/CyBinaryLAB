@@ -4,26 +4,31 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
-
+#else
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
+extern char** environ;
+#endif
 #include <cymcp/process.hpp>
 
 #include <fstream>
 #include <future>
 #include <vector>
-#endif
 
 #include <stdexcept>
+#include <system_error>
 
 namespace cybinarylab::app {
 namespace fs = std::filesystem;
 
-#ifdef _WIN32
 namespace {
 
 using namespace std::chrono_literals;
 using cymcp::Json;
 constexpr auto app_id = "mrmybal.cybinarylab";
 
+#ifdef _WIN32
 struct CloseHandleOnExit {
     void operator()(HANDLE handle) const noexcept { CloseHandle(handle); }
 };
@@ -68,6 +73,34 @@ Handle launch_window(const fs::path& executable, const std::vector<std::wstring>
     return job;
 }
 
+#else
+std::string quote_argument(std::string_view argument) {
+    std::string result = "\"";
+    for (const auto character : argument) {
+        if (character == '\\' || character == '"') result += '\\';
+        result += character;
+    }
+    return result + '"';
+}
+
+pid_t launch_window(const fs::path& executable, std::vector<std::string> arguments) {
+    arguments.insert(arguments.begin(), cymcp::path_utf8(executable));
+    std::vector<char*> argv;
+    for (auto& argument : arguments) argv.push_back(argument.data());
+    argv.push_back(nullptr);
+    posix_spawnattr_t attributes;
+    auto status = posix_spawnattr_init(&attributes);
+    if (status) throw std::system_error(status, std::generic_category(), "Unable to start CyInstaller");
+    status = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP);
+    if (!status) status = posix_spawnattr_setpgroup(&attributes, 0);
+    pid_t child{};
+    if (!status) status = posix_spawn(&child, executable.c_str(), nullptr, &attributes, argv.data(), environ);
+    posix_spawnattr_destroy(&attributes);
+    if (status) throw std::system_error(status, std::generic_category(), "Unable to start CyInstaller");
+    return child;
+}
+#endif
+
 Json run_engine(const fs::path& executable, std::vector<std::string> arguments, cymcp::Cancellation cancellation) {
     arguments.insert(arguments.begin(), "--json");
     cymcp::ProcessOptions options;
@@ -100,7 +133,11 @@ struct UpdateService::State {
     fs::path engine, window;
     std::future<Json> result;
     cymcp::Cancellation cancellation;
+#ifdef _WIN32
     Handle window_job;
+#else
+    pid_t window_job{};
+#endif
     Command command = Command::startup;
     bool managed = false;
     bool incomplete = false;
@@ -125,8 +162,13 @@ UpdateService::UpdateService(const fs::path& executable_directory, bool automati
     std::error_code error;
     if (!fs::exists(metadata, error)) return;
     state_->incomplete = true;
+#ifdef _WIN32
     state_->engine = metadata / "cyinstall.exe";
     state_->window = metadata / "cyinstall-ui.exe";
+#else
+    state_->engine = metadata / "cyinstall";
+    state_->window = metadata / "cyinstall-ui";
+#endif
     if (!fs::is_regular_file(state_->engine, error) || !fs::is_regular_file(state_->window, error)) return;
     std::ifstream receipt(metadata / "app-install.json"), manifest(metadata / "cyinstaller.json");
     const auto installed = Json::parse(receipt, nullptr, false);
@@ -134,7 +176,9 @@ UpdateService::UpdateService(const fs::path& executable_directory, bool automati
     try {
         if (!installed.is_object() || installed.value("app_id", "") != app_id) return;
         const auto registered = installed.value("install_dir", std::string{});
-        if (!fs::equivalent(fs::path(std::u8string(registered.begin(), registered.end())), root, error) ||
+        auto registered_root = fs::path(std::u8string(registered.begin(), registered.end()));
+        if (registered_root.is_relative()) registered_root = root / registered_root;
+        if (!fs::equivalent(registered_root, root, error) ||
             !settings.is_object() || settings.at("app").value("id", "") != app_id) return;
         const bool confirm = settings.value("update", Json::object()).value("confirm_startup", false);
         state_->managed = true;
@@ -152,9 +196,14 @@ bool UpdateService::busy() const noexcept { return state_->result.valid() || sta
 std::optional<UpdateNotice> UpdateService::poll() {
     auto& state = *state_;
     if (state.window_job) {
+#ifdef _WIN32
         JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info{};
         if (QueryInformationJobObject(state.window_job.get(), JobObjectBasicAccountingInformation, &info, sizeof(info), nullptr)
             && info.ActiveProcesses == 0) state.window_job.reset();
+#else
+        int status{};
+        if (waitpid(state.window_job, &status, WNOHANG) != 0) state.window_job = 0;
+#endif
     }
     if (!state.result.valid() || state.result.wait_for(0s) != std::future_status::ready) return std::nullopt;
     using Kind = UpdateNotice::Kind;
@@ -181,6 +230,7 @@ void UpdateService::open_window(bool recovery, const fs::path& primary, const fs
         throw std::runtime_error(state.incomplete ? "Repair this installation with the CyInstaller setup."
             : "Install CyBinaryLab with the CyInstaller setup to check for updates.");
     }
+#ifdef _WIN32
     std::vector<std::wstring> args{recovery ? L"startup" : L"update"};
     if (!recovery) args.push_back(L"ui");
     args.insert(args.end(), {L"--wait-pid", std::to_wstring(GetCurrentProcessId()), L"--relaunch"});
@@ -189,16 +239,18 @@ void UpdateService::open_window(bool recovery, const fs::path& primary, const fs
         if (!comparison.empty()) reopen += L" " + quote_argument(fs::absolute(comparison).native());
         args.insert(args.end(), {L"--relaunch-args", std::move(reopen)});
     }
+#else
+    std::vector<std::string> args{recovery ? "startup" : "update"};
+    if (!recovery) args.push_back("ui");
+    args.insert(args.end(), {"--wait-pid", std::to_string(getpid()), "--relaunch"});
+    if (!primary.empty()) {
+        auto reopen = quote_argument(cymcp::path_utf8(fs::absolute(primary)));
+        if (!comparison.empty()) reopen += " " + quote_argument(cymcp::path_utf8(fs::absolute(comparison)));
+        args.insert(args.end(), {"--relaunch-args", std::move(reopen)});
+    }
+#endif
     state.window_job = launch_window(state.window, args);
 }
-
-#else
-struct UpdateService::State {};
-UpdateService::UpdateService(const fs::path&, bool, bool) : state_(std::make_unique<State>()) {}
-bool UpdateService::busy() const noexcept { return false; }
-std::optional<UpdateNotice> UpdateService::poll() { return std::nullopt; }
-void UpdateService::open_window(bool, const fs::path&, const fs::path&) {}
-#endif
 
 UpdateService::~UpdateService() = default;
 

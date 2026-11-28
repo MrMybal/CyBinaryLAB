@@ -485,24 +485,29 @@ Request hex_page(WorkspaceState& state, const WorkspaceData& data) {
     const auto scope = f.scope_selection && selection && data.source->extent().contains(*selection)
         ? *selection : data.source->extent();
 
-    // Go to offset.
+    // Keep the workspace's hex-or-decimal shortcut alongside the widget's inline hex field.
     if (f.focus_offset) {
-        ImGui::SetKeyboardFocusHere();
+        ImGui::OpenPopup("go to offset");
         f.focus_offset = false;
+        f.invalid_offset = false;
     }
-    ImGui::SetNextItemWidth(cyui::dp(170.0f));
-    const bool go = ImGui::InputTextWithHint("##offset", message("Offset (hex or #decimal)").c_str(), f.offset_input.data(),
-        f.offset_input.size(), ImGuiInputTextFlags_EnterReturnsTrue);
-    cyui::tooltip(message("Go to offset (Ctrl+G)").c_str());
-    ImGui::SameLine();
-    if (cyui::iconButton(cyui::icon::forward, message("Go to offset (Ctrl+G)").c_str()) || go) {
-        const auto offset = parse_offset(f.offset_input.data());
-        f.invalid_offset = !offset || *offset >= size;
-        if (!f.invalid_offset) f.hex.select({*offset, 1});
+    if (ImGui::BeginPopup("go to offset")) {
+        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        ImGui::SetNextItemWidth(cyui::dp(230.0f));
+        const bool go = ImGui::InputTextWithHint("##offset", message("Offset (hex or #decimal)").c_str(),
+            f.offset_input.data(), f.offset_input.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (cyui::button(label("Go to offset").c_str()) || go) {
+            const auto offset = parse_offset(f.offset_input.data());
+            f.invalid_offset = !offset || *offset >= size;
+            if (!f.invalid_offset) {
+                f.hex.select({*offset, 1});
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        if (f.invalid_offset) notice("Enter an offset inside the file: hexadecimal, or decimal after #.");
+        ImGui::EndPopup();
     }
-    ImGui::SameLine();
-    cyui::toolbarSeparator();
-    ImGui::SameLine();
 
     // Search.
     const char* modes[]{"Hex", "Text", "UTF-16"};
@@ -572,7 +577,6 @@ Request hex_page(WorkspaceState& state, const WorkspaceData& data) {
         cyui::spinner("busy", 6.0f);
         cyui::tooltip(data.activity.empty() ? message("Analysis in progress").c_str() : std::string(data.activity).c_str());
     }
-    if (f.invalid_offset) notice("Enter an offset inside the file: hexadecimal, or decimal after #.");
     if (!f.pattern_error.empty()) cyui::callout(cyui::Tone::warning, f.pattern_error.c_str());
     if (data.search && !data.search->complete) notice("The result reached a configured limit.");
     cyui::space(2.0f);

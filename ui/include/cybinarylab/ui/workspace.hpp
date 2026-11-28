@@ -9,6 +9,7 @@
 #include <cybinarylab/rules.hpp>
 #include <cybinarylab/steganalysis.hpp>
 #include <cybinarylab/volumes.hpp>
+#include <cyui/modules/HexView.h>
 
 #include <array>
 #include <cstdint>
@@ -38,7 +39,7 @@ struct HexHighlight {
     HexMark kind{};
 };
 
-// What the person asked for from the hex view's context menu.
+// What the person asked for from the hex view's selection menu.
 enum class HexCommand { none, export_selection, find_selection, analyze_selection, bookmark_selection };
 
 class HexViewState {
@@ -53,13 +54,9 @@ public:
 private:
     friend struct detail::Access;
     struct Fields {
+        cyui::HexViewState widget;
         std::optional<Range> selection;
         std::optional<Offset> hovered;
-        Offset anchor{};
-        Offset top{}; // First byte of the first visible row.
-        bool dragging{};
-        bool dragging_scrollbar{};
-        float scrollbar_grab{};
         bool scroll_to_selection{};
         const ByteSource* cached_source{};
         Offset cached_size{};

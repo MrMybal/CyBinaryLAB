@@ -3,3 +3,5 @@
 /tests/corpus/documents/*.pdf binary
 /tests/corpus/formats/*.zip binary
 /tests/corpus/formats/extension_changee.txt binary
+*.sh text eol=lf
+/.cyinstaller/trust-history/** -text

@@ -5,7 +5,7 @@ This file is for assistants working on the application's documentation. The huma
 ```json
 {
   "application": "CyBinaryLab",
-  "version": "0.5.0",
+  "version": "0.5.2",
   "entry": "Documentation.html",
   "manifest": "DocData/manifest.json",
   "defaultLocale": "en",
@@ -13,7 +13,9 @@ This file is for assistants working on the application's documentation. The huma
     "en",
     "fr"
   ],
-  "modules": []
+  "modules": [
+    "graph"
+  ]
 }
 ```
 

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://raw.githubusercontent.com/MrMybal/CyInstaller/main/schema/cyinstaller.schema.json",
+  "schema_version": 1,
+  "app": {
+    "id": "mrmybal.cybinarylab",
+    "name": "CyBinaryLab",
+    "publisher": "CyberAlien",
+    "description": {
+      "en": "Desktop workspace for file and binary forensics",
+      "fr": "Espace de travail pour l’analyse forensique des fichiers et des binaires"
+    }
+  },
+  "source": { "github": "MrMybal/CyBinaryLAB" },
+  "platforms": {
+    "windows": { "archs": ["x64"], "main_executable": "bin/CyBinaryLab.exe" }
+  },
+  "install": {
+    "scopes": ["user"],
+    "default_scope": "user",
+    "default_dir": { "user": "{programs}/CyBinaryLab" },
+    "allow_custom_dir": true
+  },
+  "paths": {
+    "config": "{localappdata}/CyLabs/CyBinaryLab/settings.ini",
+    "data": "{localappdata}/CyLabs/CyBinaryLab/cases",
+    "cache": "{localappdata}/CyLabs/CyBinaryLab/cache",
+    "logs": "{localappdata}/CyLabs/CyBinaryLab/logs",
+    "extra": [
+      { "path": "{localappdata}/CyLabs/CyBinaryLab/chat", "category": "data" }
+    ]
+  },
+  "files": { "mutable": [] },
+  "integration": {
+    "shortcuts": [
+      { "location": "start_menu", "name": "{app.name}", "target": "{install_dir}/bin/CyBinaryLab.exe" }
+    ]
+  },
+  "processes": {
+    "close_strategy": "graceful",
+    "graceful_timeout_s": 10,
+    "extra_names": ["cybinarylab-mcp.exe"]
+  },
+  "update": {
+    "channels": ["stable", "beta"],
+    "default_channel": "stable",
+    "check_interval_hours": 24,
+    "auto_download": false,
+    "confirm_startup": true
+  },
+  "signing": {
+    "publisher_key": "ed25519:Q7UrnrslEvkrPRt0yV+mp+MMIU4zOCCvkytfmSnbZMA="
+  }
+}

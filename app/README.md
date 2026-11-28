@@ -10,14 +10,23 @@ Le dépôt fournit trois points d’intégration.
 
 ## Compiler l’application
 
-Activer `CYBINARYLAB_BUILD_APP` avec CMake 3.24 ou plus récent. Fournir CyUI, SDL 3.4 ou plus récent et le paquet natif **CyToolsCommunication 0.14.1** de CyToolsCore. Le SDK natif embarqué par CyToolsCore gère le transport MCP. Le chat utilise le composant fournisseur et panneau `ChatUI` de ce même CyMCPSDK. L’option `CYBINARYLAB_APP_WITH_CHAT`, activée par défaut, sélectionne aussi `DocumentViews` dans CyUI. Si l’hôte fournit déjà `CyUI::Core`, activer `DocumentViews` dans `CYUI_MODULES`.
+Activer `CYBINARYLAB_BUILD_APP` avec CMake 3.24 ou plus récent. Fournir **CyUI 1.3.0**, SDL 3.4 ou plus récent et le paquet natif **CyToolsCommunication 0.14.1** de CyToolsCore. Le SDK natif embarqué par CyToolsCore gère le transport MCP. Le chat utilise le composant fournisseur et panneau `ChatUI` de ce même CyMCPSDK. Si l’hôte fournit déjà CyUI, activer `HexView` et, lorsque `CYBINARYLAB_APP_WITH_CHAT` est actif, `DocumentViews` dans `CYUI_MODULES`.
 
-Voici une compilation depuis des dépôts locaux. Utiliser le même compilateur et le même réglage de runtime sur Windows. L’exemple utilise Release et `MultiThreaded` pour permettre l’ajout du SDK LIEF statique officiel. Utiliser CyMCPSDK à partir du commit `34d4bcae126bc83d1a2925b5047dac36e3d09d92` indiqué dans `CyToolsCore/Native/dependency.json`, ou un descendant compatible. Le montage vérifié utilise CyMCPSDK 0.7.2, révision `e562c731a146d599e3404718ea8414bb5b96b66d`.
+Voici une compilation depuis des dépôts locaux. Utiliser le même compilateur et le même réglage de runtime sur Windows. L’exemple utilise Release et `MultiThreaded` pour permettre l’ajout du SDK LIEF statique officiel. La compilation a été vérifiée avec CyToolsCommunication 0.14.1 (CyToolsCore `f135ab2505e396dd08d744d6f9307124d154d46b`) et CyMCPSDK 0.7.3 (`34b423a2bb6f3fa80b0b10309eb452cd80aa181e`). Faire pointer `$coreSource` et `$mcpSource` vers ces sources ou vers des révisions compatibles avec CyToolsCommunication 0.14.1.
 
-Compiler ChatUI et CyBinaryLab avec le même checkout CyUI. La révision CyUI vérifiée est [`e8ccec0a96ed820fc46e86059e010efafcef687e`](https://github.com/MrMybal/CyUI/tree/e8ccec0a96ed820fc46e86059e010efafcef687e). Recompiler ChatUI après un changement des structures publiques de CyUI.
+Compiler ChatUI et CyBinaryLab avec la même copie des sources CyUI au commit [`1e9ed1f5fb6981fb54644184766c44a3cb93691e`](https://github.com/MrMybal/CyUI/tree/1e9ed1f5fb6981fb54644184766c44a3cb93691e). L’exemple extrait ce commit dans `build/` à partir d’un clone local du dépôt officiel. Recompiler ChatUI lors du changement de version.
 
 ```powershell
-$uiSource = (Resolve-Path ../CyUI).Path
+$uiCheckout = (Resolve-Path ../CyUI).Path
+$uiRevision = '1e9ed1f5fb6981fb54644184766c44a3cb93691e'
+$uiSource = "$PWD/build/cyui-1.3.0"
+$uiArchive = "$uiSource.tar"
+New-Item -ItemType Directory -Force $uiSource | Out-Null
+git -C $uiCheckout archive --format=tar "--output=$uiArchive" $uiRevision
+if ($LASTEXITCODE -ne 0) { throw 'Impossible d’archiver la révision CyUI requise.' }
+tar -xf $uiArchive -C $uiSource
+if ($LASTEXITCODE -ne 0) { throw 'Impossible d’extraire les sources CyUI.' }
+
 $mcpSource = (Resolve-Path ../CyMCPSDK).Path
 $coreSource = (Resolve-Path ../CyToolsCore).Path
 $mcpPrefix = "$PWD/build/cymcp-install"
@@ -51,9 +60,13 @@ Remplacer `SDL3_DIR` par le chemin du paquet SDL, ou utiliser `CYBINARYLAB_APP_S
 
 L’installation Windows inclut la DLL de communication dans `bin/` et les licences natives dans `LICENCES/`. `cybinarylab-mcp --version` indique les versions réellement chargées. Les schémas de requête et de job proviennent du dépôt CyToolsCore fourni à la compilation. L’hôte natif exécute les analyses C++ dans des tâches temporaires en mémoire. La communication locale utilise le SDK natif sans runtime Python à l’exécution. Le moteur et les panneaux réutilisables peuvent toujours être compilés indépendamment de l’application.
 
+Sous Linux, utiliser les mêmes options CMake pour les chemins de sources et de paquets. Compiler CyMCPSDK avec `-DCMAKE_POSITION_INDEPENDENT_CODE=ON` pour l’utiliser avec la bibliothèque partagée CyToolsCommunication. Prévoir les en-têtes de libcurl et les dépendances de développement SDL3 pour le backend de bureau choisi. L’installation place `libcytools_communication.so` à côté des deux exécutables dans `bin/`.
+
 ## Utiliser l’application
 
 Lancer `CyBinaryLab` ou `CyBinaryLab.exe` dans `bin/`. Ouvrir un fichier avec **Fichier → Ouvrir un fichier**, `Ctrl+O`, la liste des fichiers récents de l’écran d’accueil ou un glisser-déposer. **Fichier → Comparer avec un fichier** (`Ctrl+Maj+O`) choisit la seconde source de la page **Comparaison**. On peut aussi fournir les deux chemins au lancement.
+
+La vue **Hexadécimal** affiche les octets avec CyUI HexView. Le champ du widget accepte les offsets hexadécimaux. `Ctrl+G` ouvre la saisie hexadécimale ou décimale avec le préfixe `#`. **Actions de sélection** permet de rechercher les octets sélectionnés, de restreindre l’analyse à la sélection, de créer un signet ou d’exporter la plage. Le clic droit sur les octets propose la copie en hexadécimal ou en ASCII.
 
 La fenêtre se compose d’une barre d’outils (ouvrir, comparer, aller à l’offset, rechercher, **Analyse complète**), d’une barre latérale avec le fichier ouvert et les pages d’analyse, de la page courante, de l’inspecteur de sélection et d’une barre d’état (analyse en cours, sélection, offset survolé, taille). À l’ouverture, CyBinaryLab identifie le format et calcule le SHA‑256 des fichiers de 512 Mio au plus. **Analyse complète** (`F5`) enchaîne l’empreinte, la recherche de fichiers intégrés, les chaînes et l’entropie, puis l’inspection de l’exécutable ; la page **Vue d’ensemble** résume ensuite les constats.
 
@@ -61,26 +74,29 @@ La page **Dossier** tient le numéro de dossier, l’analyste, des notes, les si
 
 Les analyses tournent en arrière-plan, l’une après l’autre. `Échap` ou **Annuler** arrête l’analyse en cours et vide la file. Les plans de bits et le carving fragmenté se règlent directement dans leurs pages. Les fichiers validés, les reconstructions et la sélection s’exportent avec **Exporter…** ou `Ctrl+E`. **Affichage** permet d’afficher l’inspecteur et de choisir la langue et le thème ; ces choix et les fichiers récents sont conservés dans `settings.ini` du dossier de préférences.
 
-Le manuel hors ligne s’ouvre avec **Aide → Manuel utilisateur** ou **F1**, dans la langue de l’interface. Son fichier se trouve dans `bin/Documentation/Documentation.html` après installation.
+Le [manuel hors ligne](../Documentation/Documentation.html#/fr/overview) s’ouvre avec **Aide → Manuel utilisateur** ou **F1**, dans la langue de l’interface. Son fichier se trouve dans `bin/Documentation/Documentation.html` après installation. Le lecteur CyDoc 0.2.0 propose un [tutoriel de première analyse](../Documentation/Documentation.html#/fr/quickstart), les [guides d’analyse](../Documentation/Documentation.html#/fr/analysis) et le [dépannage](../Documentation/Documentation.html#/fr/troubleshooting), avec une édition anglaise complète. Distribuer le dossier `Documentation/` entier, y compris `DocData/`. Les sources et la génération restent dans [.CyDocBuild/](../.CyDocBuild/README.md).
 
 ## Installer et mettre à jour avec CyInstaller
 
 Sous Windows x64, exécuter le setup hors ligne de CyBinaryLab. Choisir un dossier vide pour la première installation, par exemple `%LOCALAPPDATA%\Programs\CyBinaryLab`. Les réglages, dossiers d’analyse et conversations restent dans `%LOCALAPPDATA%\CyLabs\CyBinaryLab`. Une désinstallation standard les conserve. Les fichiers de preuve restent à leur emplacement d’origine.
 
-Dans une installation gérée, **Aide → Rechercher des mises à jour…** ouvre la fenêtre CyInstaller. Après accord, elle demande la fermeture normale de CyBinaryLab, applique la mise à jour et rouvre les preuves de la session. L’application confirme son premier affichage après la relance. Si CyInstaller signale des échecs répétés de démarrage, sa fenêtre propose le retour arrière. En cas de moteur ou d’enregistrement absent, utiliser un setup de confiance pour installer ou réparer l’application.
+Dans une installation gérée Windows ou Linux, **Aide → Rechercher des mises à jour…** ouvre la fenêtre CyInstaller. Après accord, elle demande la fermeture normale de CyBinaryLab, applique la mise à jour et rouvre les preuves de la session. L’application confirme son premier affichage après la relance. Si CyInstaller signale des échecs répétés de démarrage, sa fenêtre propose le retour arrière. En cas de moteur ou d’enregistrement absent, utiliser un setup de confiance pour installer ou réparer l’application.
 
-Le dépôt de distribution actuel est privé. Distribuer le setup hors ligne par un canal de confiance. CyInstaller peut chercher des mises à jour en ligne lorsque `source.github` désigne des releases signées accessibles sans authentification. Activer `CYBINARYLAB_INSTALLER_AUTO_CHECK` à la compilation dans ce cas. Ce réglage respecte le canal et l’intervalle gérés par CyInstaller.
+La release 0.5.2 emploie explicitement la confiance GitHub (`signing.mode: "github"`), HTTPS et SHA-256, sans clé ni signature cryptographique de release. Le dépôt reste privé : les paquets hors ligne se téléchargent après connexion GitHub, mais l’updater sans authentification ne peut pas lire ces assets. `CYBINARYLAB_INSTALLER_AUTO_CHECK` reste donc désactivé.
 
-### Produire le setup hors ligne
+Sous Linux x64, le setup RUN propose `~/.local/opt/CyBinaryLab`. Le DEB s’installe avec `sudo apt install ./CyBinaryLab-0.5.2-linux-x64.deb` dans `/opt/mrmybal.cybinarylab`. Choisir un format et le conserver. L’updater d’un DEB délègue à APT l’installation du fichier local vérifié, sans dépôt APT éditeur. Les données restent dans `$XDG_DATA_HOME/CyLabs/CyBinaryLab` (défaut `~/.local/share/CyLabs/CyBinaryLab`).
 
-Compiler l’application en Release avec la procédure ci-dessus. Utiliser le CLI et l’interface issus de la même compilation de CyInstaller 0.1.0. Le manifeste `.cyinstaller/cyinstaller.json` contient l’identifiant permanent et la clé publique. Garder le fichier `publisher.key` correspondant hors du dépôt et du paquet.
+**Migration depuis la 0.5.0 / Ed25519 :** une mise à jour ordinaire refuse le retour au mode GitHub. Fermer, sauvegarder les données, désinstaller sans les effacer, puis installer le nouveau setup à neuf. Pour un portable, extraire le ZIP complet dans un dossier distinct puis transférer seulement `UserData/`. Voir le [parcours détaillé](../Documentation/Documentation.html#/fr/overview/updates). Ne pas modifier l’état de confiance existant pour contourner son contrôle.
 
-```powershell
-./.cyinstaller/Build-Release.ps1 -BuildDirectory build/standalone `
-  -CyInstallerSource ../CyInstaller -OutputDirectory out/cyinstaller-0.5.0
-```
+### Produire les distributions hors ligne
 
-Le script utilise par défaut la clé privée du profil Windows sous `CyInstaller/PublisherKeys/CyBinaryLab` dans `%LOCALAPPDATA%`. Fournir `-SigningKey` si elle se trouve ailleurs. Pour la version suivante, mettre à jour la version CMake et `CHANGELOG.md`, puis ajouter `-PreviousUpdate out/cyinstaller-0.5.0/update.json`. Conserver ensemble le setup, les archives, le manifeste signé et les sommes de contrôle de la release.
+Utiliser les CLI et interfaces correspondantes de la dernière release publiée CyInstaller 0.1.0, après vérification du SHA-256 GitHub et de son `SHA256SUMS.txt`. Le [guide de release](../.cyinstaller/README.md) décrit les commandes Windows/Linux et la réunion des métadonnées. Le manifeste commun conserve `mrmybal.cybinarylab`, déclare les dossiers portables et produit EXE, RUN, DEB et ZIP. Aucun paramètre de clé ni GitHub Actions n’est nécessaire.
+
+### Utiliser la version portable
+
+Extraire tout `CyBinaryLab-0.5.2-win-x64-portable.zip` ou `CyBinaryLab-0.5.2-linux-x64-portable.zip` dans un dossier accessible en écriture. Lancer `bin/CyBinaryLab.exe` ou `bin/CyBinaryLab`. Les réglages sont dans `UserData/config/settings.ini`, les dossiers dans `UserData/data/cases` et les conversations dans `UserData/data/chat`. Le dossier entier peut être déplacé. Les chemins des preuves restent ceux d’origine ; déplacer les preuves peut changer l’identité de leurs dossiers et conversations.
+
+Le lanceur `CyInstallerUpdate` à la racine et le menu Aide utilisent le moteur local, sans enregistrer la copie comme installation système. Sauvegarder `UserData/` avant un remplacement manuel. La désinstallation d’une copie portable consiste à supprimer son dossier après sauvegarde des données voulues.
 
 ## Poser une question dans le chat intégré
 
