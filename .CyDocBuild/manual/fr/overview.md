@@ -6,7 +6,7 @@ section: Guide
 order: 0
 previous:
 next: quickstart
-sourceRevision: 7
+sourceRevision: 8
 ---
 
 CyBinaryLab est un espace de travail de bureau et une bibliothèque C++20 pour l’analyse forensique de fichiers et de flux binaires. Partez des octets d’un fichier pour identifier son format, inspecter le contenu intégré et le comparer à une autre source. L’application ouvre les preuves en lecture seule ; vous choisissez où enregistrer les fichiers extraits et les rapports.
@@ -53,7 +53,7 @@ Les analyses s’exécutent en arrière-plan, l’une après l’autre. Appuyez 
 
 La version 0.5.2 utilise explicitement la **confiance GitHub** : HTTPS et empreintes SHA-256, sans signature cryptographique de release. Récupérez le paquet et `SHA256SUMS.txt` depuis la [release 0.5.2](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.2). Windows : `Get-FileHash <fichier> -Algorithm SHA256`. Linux : `sha256sum -c SHA256SUMS.txt` à côté des fichiers téléchargés (les assets absents sont signalés séparément).
 
-Le dépôt est privé. Connectez-vous à GitHub pour télécharger les installateurs hors ligne ou archives portables. L’updater embarqué effectue des requêtes sans authentification et ne peut pas lire ces assets privés ; les recherches automatiques sont désactivées par défaut. Une release inaccessible ne signifie pas que votre version est à jour.
+Le dépôt de distribution est public. Téléchargez les installateurs hors ligne ou archives portables et utilisez **Aide → Rechercher des mises à jour…** sans authentification GitHub. Les recherches automatiques restent désactivées dans ces binaires inchangés. Si une recherche échoue, conservez son erreur exacte ; cet échec ne signifie pas que votre version est à jour.
 
 **Les installations Ed25519 existantes, dont la 0.5.0, refusent une mise à jour ordinaire vers le mode GitHub.** Ne modifiez pas leur état de confiance pour contourner cette protection. Utilisez cette migration explicite :
 

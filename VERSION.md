@@ -6,7 +6,7 @@ Changes in 0.5.2:
 
 - Updated CyInstaller engine, explicit GitHub trust (HTTPS and SHA-256, no cryptographic release signature).
 - Windows EXE, Linux RUN and DEB installers, and complete portable ZIPs for both platforms.
-- Manual migration for existing Ed25519 installations; private GitHub releases require signed-in manual downloads.
+- Manual migration for existing Ed25519 installations; the public distribution supports downloads and manual checks without authentication.
 - Portable path boundary checks, stable application/data identity and refreshed bilingual offline help.
 
 - CyUI 1.3.0 HexView integration, with selection actions and consistent comparison controls.

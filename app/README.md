@@ -86,7 +86,7 @@ Changer une valeur par défaut ne déplace aucune installation existante. Gardez
 
 Dans une installation gérée Windows ou Linux, **Aide → Rechercher des mises à jour…** ouvre la fenêtre CyInstaller. Après accord, elle demande la fermeture normale de CyBinaryLab, applique la mise à jour et rouvre les preuves de la session. L’application confirme son premier affichage après la relance. Si CyInstaller signale des échecs répétés de démarrage, sa fenêtre propose le retour arrière. En cas de moteur ou d’enregistrement absent, utiliser un setup de confiance pour installer ou réparer l’application.
 
-La release 0.5.2 emploie explicitement la confiance GitHub (`signing.mode: "github"`), HTTPS et SHA-256, sans clé ni signature cryptographique de release. Le dépôt reste privé : les paquets hors ligne se téléchargent après connexion GitHub, mais l’updater sans authentification ne peut pas lire ces assets. `CYBINARYLAB_INSTALLER_AUTO_CHECK` reste donc désactivé.
+La release 0.5.2 emploie explicitement la confiance GitHub (`signing.mode: "github"`), HTTPS et SHA-256, sans clé ni signature cryptographique de release. Le dépôt de distribution est public : le menu peut rechercher manuellement les mises à jour sans authentification GitHub. Les binaires existants conservent `CYBINARYLAB_INSTALLER_AUTO_CHECK` désactivé et n’embarquent aucun jeton.
 
 Sous Linux x64, le setup RUN propose `~/.local/opt/CyBinaryLab`. Le DEB s’installe avec `sudo apt install ./CyBinaryLab-0.5.2-linux-x64.deb` dans `/opt/mrmybal.cybinarylab`. Choisir un format et le conserver. L’updater d’un DEB délègue à APT l’installation du fichier local vérifié, sans dépôt APT éditeur. Les données restent dans `$XDG_DATA_HOME/CyLabs/CyBinaryLab` (défaut `~/.local/share/CyLabs/CyBinaryLab`).
 

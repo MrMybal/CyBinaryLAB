@@ -47,7 +47,7 @@ Test the actual EXE/RUN/DEB and extracted portables: local `_cyinstall` engine, 
 
 Run Gitleaks on publishable sources, Git history intended for push and extracted deliverables. Keep reports and private fixtures outside publication files. Commit using the usual user identity/noreply email and `[skip ci]`; inspect workflow triggers before pushing the commit/tag and publishing. Verify GitHub asset SHA-256 values before deleting older releases. Preserve Git history/tags and legacy trust-control documents. No GitHub Actions is required.
 
-The repository remains private. Runtime requests are unauthenticated, so online updates cannot access private assets. Users can download the offline installers/complete portable archives after signing in to GitHub. No token is embedded; automatic checks remain disabled.
+The distribution repository is public. Offline packages and manual checks work without GitHub authentication; these unchanged binaries still disable automatic checks. Keep authentication tokens out of payloads. If future assets become private, the engine cannot authenticate to them.
 
 ## Migration from Ed25519
 
@@ -61,4 +61,4 @@ Le manifeste conserve l’identité et les chemins de données. Il active EXE, R
 
 Testez les vrais paquets, la relance, les données, le rejet des fichiers altérés, le retour arrière et l’isolation des copies portables après déplacement. Passez Gitleaks sur les sources, l’historique et les livrables extraits. Gardez les rapports hors des paquets et utilisez `[skip ci]` après inspection des déclencheurs ; aucune étape ne demande GitHub Actions.
 
-La 0.5.0 Ed25519 refuse le changement vers GitHub par mise à jour ordinaire. Sauvegardez, désinstallez **sans effacer les données**, puis installez à neuf ; pour un portable, transférez seulement `UserData/` dans une extraction distincte. Voir la [migration française](../Documentation/Documentation.html#/fr/overview/updates). Le dépôt reste privé : téléchargement manuel connecté des paquets hors ligne, mises à jour en ligne indisponibles tant que les assets exigent une authentification.
+La 0.5.0 Ed25519 refuse le changement vers GitHub par mise à jour ordinaire. Sauvegardez, désinstallez **sans effacer les données**, puis installez à neuf ; pour un portable, transférez seulement `UserData/` dans une extraction distincte. Voir la [migration française](../Documentation/Documentation.html#/fr/overview/updates). Le dépôt de distribution est public : téléchargements hors ligne et recherches manuelles sont accessibles sans authentification GitHub ; les recherches automatiques restent désactivées dans les binaires existants.
