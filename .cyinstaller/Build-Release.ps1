@@ -21,6 +21,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $engine 'cyinstall-ui.exe') -PathTyp
 }
 
 $manifest = Join-Path $PSScriptRoot 'cyinstaller.json'
+& $CMake "-DMANIFEST=$manifest" -P (Join-Path $PSScriptRoot 'Validate-Layout.cmake')
+if ($LASTEXITCODE -ne 0) { throw 'CyBinaryLab installation layout validation failed.' }
 & $cli manifest validate $manifest
 if ($LASTEXITCODE -ne 0) { throw "CyInstaller manifest validation failed ($LASTEXITCODE)." }
 $stage = Join-Path $build ('cyinstaller-stage-' + [Guid]::NewGuid().ToString('N'))

@@ -64,6 +64,10 @@ Vérifiez les téléchargements avec `SHA256SUMS.txt` de cette release. La confi
 
 **Depuis la 0.5.0 ou un build Ed25519 ?** Une mise à jour ordinaire refuse ce changement de confiance. Suivez la [migration conservant les données](Documentation/Documentation.html#/fr/overview/updates) : fermez l’application, sauvegardez ses données, désinstallez l’ancienne version en conservant les données, puis installez la 0.5.2 à neuf. Pour une copie portable, extrayez dans un dossier distinct et transférez uniquement `UserData/`.
 
+Les installateurs Windows EXE et Linux RUN proposent un dossier nommé **CyBinaryLab** : `%LOCALAPPDATA%/Programs/CyBinaryLab` sous Windows et `~/.local/opt/CyBinaryLab` sous Linux. Vous pouvez choisir une autre destination accessible en écriture dans le setup ; Program Files n’est pas imposé. Le DEB conserve son emplacement système géré par APT ; choisissez RUN pour personnaliser le dossier Linux.
+
+Consultez [l’installation et le déplacement](Documentation/Documentation.html#/fr/overview/workspace) avant de changer un dossier installé.
+
 ## Documentation
 
 Les paquets sont préparés pour Windows x64 et Linux x64 : `*-setup.exe` / `*-setup.run` / `*.deb` pour l’installation et `*-portable.zip` pour une copie extraite. Lancez l’application portable depuis `bin/` ; ses réglages, dossiers et conversations restent dans `UserData/`. Le build Linux cible Ubuntu 24.04 ou plus récent, avec libcurl et un bureau X11 ou Wayland. Consultez [l’installation et l’usage portable](Documentation/Documentation.html#/fr/overview/workspace).

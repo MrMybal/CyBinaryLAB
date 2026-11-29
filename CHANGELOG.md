@@ -5,6 +5,7 @@
 
 ### Changed
 
+- Packaging clarification (2026-11-29): keep the CyBinaryLab default folder and allow custom destinations; add packaging contract checks and document supported relocation. Repackage the existing validated binaries without changing application version or trust.
 - Refresh CyInstaller from its latest published v0.1.0 release and explicitly use GitHub/HTTPS/SHA-256 trust without signing keys.
 - Add Linux x64 Debian packages alongside offline Windows EXE/Linux RUN installers and complete portable archives.
 - Preserve the permanent application identity and installed/portable data paths; reject portable paths escaping through symbolic links.

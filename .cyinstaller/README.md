@@ -6,6 +6,14 @@ Use matching CLI/UI binaries from the latest compatible **published** [CyInstall
 
 The common `cyinstaller.json` explicitly sets `signing.mode: "github"`: GitHub, HTTPS and SHA-256, without cryptographic release signatures or signing keys. The permanent identity remains `mrmybal.cybinarylab`. The Linux-only profile uses the same policy.
 
+## Installation layout
+
+Windows EXE and Linux RUN keep the real name CyBinaryLab, the existing `{programs}` parent and `install.allow_custom_dir: true`. Do not impose Program Files or add an installer suffix. Both packaging scripts check this contract with `Validate-Layout.cmake` before staging. Native DEB files retain their package-owned system location and stable application ID; RUN provides a custom Linux destination.
+
+Existing installations keep their recorded directory. A default change does not move them. Use data-preserving uninstall/reinstall for relocation; do not rename folders, edit receipts/registry or append a suffix to bypass an occupied target. See the [manual](../Documentation/Documentation.html#/en/overview/workspace).
+
+Les setups EXE/RUN conservent le vrai nom CyBinaryLab, le parent `{programs}` et le choix d’un dossier personnalisé. Les deux scripts vérifient ce contrat avant paquetage. Le DEB garde son emplacement géré par APT. Pour déplacer une installation, utilisez la désinstallation/réinstallation conservant les données ; ne modifiez pas les reçus/registre et ne contournez pas un dossier occupé par un suffixe.
+
 ## Package locally
 
 Adapt the paths and use fresh output directories:

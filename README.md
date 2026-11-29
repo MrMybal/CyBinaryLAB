@@ -64,6 +64,10 @@ Verify downloads against `SHA256SUMS.txt` from that release. Trust explicitly us
 
 **Coming from 0.5.0 or an Ed25519 build?** Ordinary updates reject the trust-mode change. Follow the [data-preserving migration](Documentation/Documentation.html#/en/overview/updates): close and back up the application data, uninstall the old installation keeping data, then install 0.5.2 afresh. For portable copies, extract into a separate folder and transfer only `UserData/`.
 
+Windows EXE and Linux RUN installers propose a folder named **CyBinaryLab**: `%LOCALAPPDATA%/Programs/CyBinaryLab` on Windows and `~/.local/opt/CyBinaryLab` on Linux. You can choose another writable destination in setup; Program Files is not required. The DEB package keeps its APT-managed system location; choose RUN if you need a custom Linux folder.
+
+See [installation and relocation](Documentation/Documentation.html#/en/overview/workspace) before changing an installed folder.
+
 ## Documentation
 
 Release packages are prepared for Windows x64 and Linux x64: `*-setup.exe` / `*-setup.run` / `*.deb` for installation and `*-portable.zip` for an extracted copy. Start the portable application from `bin/`; its settings, cases and conversations stay in `UserData/`. The Linux build targets Ubuntu 24.04 or newer, with libcurl and an X11 or Wayland desktop. See [installation and portable use](Documentation/Documentation.html#/en/overview/workspace).

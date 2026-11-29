@@ -6,7 +6,7 @@ section: Guide
 order: 0
 previous:
 next: quickstart
-sourceRevision: 6
+sourceRevision: 7
 ---
 
 CyBinaryLab est un espace de travail de bureau et une bibliothèque C++20 pour l’analyse forensique de fichiers et de flux binaires. Partez des octets d’un fichier pour identifier son format, inspecter le contenu intégré et le comparer à une autre source. L’application ouvre les preuves en lecture seule ; vous choisissez où enregistrer les fichiers extraits et les rapports.
@@ -25,6 +25,10 @@ Avant de parcourir les outils, choisissez comment lancer l’application :
 
 - **Copie installée :** lancez le `*-setup.exe` Windows ou le `*-setup.run` Linux reçu. Sous Linux, rendez le setup exécutable avec `chmod +x`. Les données de l’application restent dans votre profil. Sous Ubuntu 24.04+, installez le DEB avec `sudo apt install ./CyBinaryLab-0.5.2-linux-x64.deb`. Il réside dans `/opt/mrmybal.cybinarylab` et conserve les données par utilisateur. Choisissez RUN ou DEB et gardez ce format.
 - **Copie portable :** extrayez tout le `*-portable.zip` dans son propre dossier accessible en écriture, puis lancez `bin/CyBinaryLab.exe` sous Windows ou `bin/CyBinaryLab` sous Linux. Les réglages vont dans `UserData/config/settings.ini`, les dossiers d’enquête et conversations dans `UserData/data/cases` et `UserData/data/chat`. Conservez tout le dossier lorsque vous le déplacez. Les preuves restent à leurs chemins d’origine.
+
+Les installateurs Windows EXE et Linux RUN proposent un dossier nommé **CyBinaryLab** : `%LOCALAPPDATA%/Programs/CyBinaryLab` sous Windows et `~/.local/opt/CyBinaryLab` sous Linux. Vous pouvez choisir une autre destination accessible en écriture dans le setup ; Program Files n’est pas imposé. Le DEB conserve son emplacement système géré par APT ; choisissez RUN pour personnaliser le dossier Linux.
+
+Changer une valeur par défaut ne déplace aucune installation existante. Gardez son dossier actuel pour les mises à jour. Pour déplacer une copie installée, fermez-la, sauvegardez réglages/dossiers/conversations hors du programme, désinstallez **en conservant les données**, vérifiez que la nouvelle cible est disponible, puis réinstallez à cet endroit. Ne renommez pas un dossier installé et ne modifiez pas ses reçus/registre. Si une cible neuve est occupée, identifiez ses fichiers et utilisez la procédure de désinstallation existante avant de relancer le setup ; n’ajoutez pas de suffixe d’installateur. Les dossiers portables complets gardent leur déplacement pris en charge.
 
 **Aide → Rechercher des mises à jour…** ouvre CyInstaller sur les deux plateformes. Une copie portable contient aussi **CyInstallerUpdate** à sa racine. La disponibilité des mises à jour dépend de l’accès à la source des releases. Utilisez un setup hors ligne ou une nouvelle archive portable si cette source est indisponible, et sauvegardez `UserData/` avant de remplacer manuellement une copie portable.
 

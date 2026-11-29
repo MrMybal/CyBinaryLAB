@@ -23,6 +23,7 @@ if [[ ! -x "$engine/cyinstall" || ! -x "$engine/cyinstall-ui" ]]; then
     exit 2
 fi
 
+cmake "-DMANIFEST=$manifest" -P "$script_dir/Validate-Layout.cmake"
 "$engine/cyinstall" manifest validate "$manifest"
 stage=$(mktemp -d "${TMPDIR:-/tmp}/cybinarylab-release.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
