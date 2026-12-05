@@ -6,7 +6,7 @@ section: Help
 order: 50
 previous: library
 next:
-revision: 2
+revision: 3
 ---
 
 Choose the symptom below. If you are unsure which tool to use, return to [the task overview](doc:overview#choose-an-analysis). Keep the exact error message when a check does not resolve the problem.
@@ -69,7 +69,7 @@ For custom builds, see [optional backends](doc:library#optional). High entropy a
 
 **Action:** copy **MCP → Copy client configuration** again after opening the intended evidence, update the client configuration and restart its stdio server. Use `cybinarylab-mcp --version` to check that the executable loads; keep its exact error if it does not.
 
-**Expected result:** `op_list_evidence` reports the authorized sources. If an operation returns a `jobId`, collect its result through `cy_get_job` rather than treating the initial response as the final output. See [the MCP workflow](doc:mcp#jobs).
+**Expected result:** `operations.list_evidence` reports the authorized sources. If an operation returns a `jobId`, collect its result through `jobs.get_job` rather than treating the initial response as the final output. See [the MCP workflow](doc:mcp#jobs).
 
 ## The manual is blank or reading notes disappear {#reader}
 

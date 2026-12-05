@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(CyBinaryLab VERSION 0.5.2 LANGUAGES C CXX)
+project(CyBinaryLab VERSION 0.5.3 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
 include(GenerateExportHeader)
@@ -7,6 +7,9 @@ include(CMakePackageConfigHelpers)
 
 option(CYBINARYLAB_BUILD_TESTS "Build CyBinaryLab tests" ${PROJECT_IS_TOP_LEVEL})
 option(CYBINARYLAB_BUILD_APP "Build the standalone CyBinaryLab application" OFF)
+option(CYBINARYLAB_BUILD_MCP "Build the stdio agent server without the desktop app" OFF)
+option(CYBINARYLAB_BUILD_AGENT "Build the portable agent integration without the desktop app" OFF)
+option(CYBINARYLAB_WITH_CODE_MODE "Enable the optional embedded CyMCPSDK Code Mode" ON)
 option(CYBINARYLAB_WITH_QPDF "Enable PDF attachment analysis with qpdf" OFF)
 option(CYBINARYLAB_WITH_JPEG "Enable JPEG coefficient analysis with libjpeg" OFF)
 option(CYBINARYLAB_WITH_LIEF "Enable PE, ELF and Mach-O inspection with LIEF" OFF)
@@ -53,6 +56,27 @@ set_target_properties(CyBinaryLab PROPERTIES
     SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"
 )
 target_compile_features(CyBinaryLab PUBLIC cxx_std_20 PRIVATE c_std_99)
+if(ANDROID)
+    # NDK 27's libc++ still gates the C++20 stop-token headers. Check that the
+    # implementation links before propagating its required opt-in to consumers.
+    include(CheckCXXSourceCompiles)
+    include(CMakePushCheckState)
+    cmake_push_check_state()
+    string(APPEND CMAKE_REQUIRED_FLAGS " -std=c++20")
+    set(cybinarylab_stop_probe "#include <stop_token>\nint main() { std::stop_source source; source.request_stop(); return !source.get_token().stop_requested(); }")
+    check_cxx_source_compiles("${cybinarylab_stop_probe}" CYBINARYLAB_HAS_STOP_TOKEN)
+    if(NOT CYBINARYLAB_HAS_STOP_TOKEN)
+        cmake_push_check_state()
+        set(CMAKE_REQUIRED_DEFINITIONS -D_LIBCPP_ENABLE_EXPERIMENTAL)
+        check_cxx_source_compiles("${cybinarylab_stop_probe}" CYBINARYLAB_HAS_EXPERIMENTAL_STOP_TOKEN)
+        cmake_pop_check_state()
+        if(NOT CYBINARYLAB_HAS_EXPERIMENTAL_STOP_TOKEN)
+            message(FATAL_ERROR "This Android libc++ lacks C++20 stop_token; use a compatible NDK")
+        endif()
+        target_compile_definitions(CyBinaryLab PUBLIC _LIBCPP_ENABLE_EXPERIMENTAL)
+    endif()
+    cmake_pop_check_state()
+endif()
 target_include_directories(CyBinaryLab PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
@@ -200,6 +224,9 @@ if(CYBINARYLAB_BUILD_FUZZERS)
     add_subdirectory(tests/fuzz)
 endif()
 
-if(CYBINARYLAB_BUILD_APP)
+if(CYBINARYLAB_BUILD_APP OR CYBINARYLAB_BUILD_MCP OR CYBINARYLAB_BUILD_AGENT)
+    add_subdirectory(agent)
+endif()
+if(CYBINARYLAB_BUILD_APP OR CYBINARYLAB_BUILD_MCP)
     add_subdirectory(app)
 endif()

@@ -1,4 +1,5 @@
 #include "case_file.hpp"
+#include "application_trace.hpp"
 #include "session.hpp"
 #include "storage_paths.hpp"
 #include "update_service.hpp"
@@ -1041,6 +1042,8 @@ public:
 } // namespace
 
 int main(int argc, char** argv) {
+    app::ApplicationTrace trace;
+    CYMCP_INSIGHT_SCOPE("CyBinaryLab/DesktopRun");
     try {
         if (argc > 1 && std::string_view(argv[1]) == "--help") {
             std::cout << "Usage: CyBinaryLab [--version | PRIMARY_FILE [COMPARISON_FILE]]\n";

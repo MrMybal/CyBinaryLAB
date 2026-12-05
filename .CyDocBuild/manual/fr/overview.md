@@ -6,7 +6,7 @@ section: Guide
 order: 0
 previous:
 next: quickstart
-sourceRevision: 8
+sourceRevision: 9
 ---
 
 CyBinaryLab est un espace de travail de bureau et une bibliothèque C++20 pour l’analyse forensique de fichiers et de flux binaires. Partez des octets d’un fichier pour identifier son format, inspecter le contenu intégré et le comparer à une autre source. L’application ouvre les preuves en lecture seule ; vous choisissez où enregistrer les fichiers extraits et les rapports.
@@ -23,7 +23,7 @@ Dès l’ouverture, CyBinaryLab identifie le format à partir des premiers octet
 
 Avant de parcourir les outils, choisissez comment lancer l’application :
 
-- **Copie installée :** lancez le `*-setup.exe` Windows ou le `*-setup.run` Linux reçu. Sous Linux, rendez le setup exécutable avec `chmod +x`. Les données de l’application restent dans votre profil. Sous Ubuntu 24.04+, installez le DEB avec `sudo apt install ./CyBinaryLab-0.5.2-linux-x64.deb`. Il réside dans `/opt/mrmybal.cybinarylab` et conserve les données par utilisateur. Choisissez RUN ou DEB et gardez ce format.
+- **Copie installée :** lancez le `*-setup.exe` Windows ou le `*-setup.run` Linux reçu. Sous Linux, rendez le setup exécutable avec `chmod +x`. Les données de l’application restent dans votre profil. Sous Ubuntu 24.04+, installez le DEB avec `sudo apt install ./CyBinaryLab-0.5.3-linux-x64.deb`. Il réside dans `/opt/mrmybal.cybinarylab` et conserve les données par utilisateur. Choisissez RUN ou DEB et gardez ce format.
 - **Copie portable :** extrayez tout le `*-portable.zip` dans son propre dossier accessible en écriture, puis lancez `bin/CyBinaryLab.exe` sous Windows ou `bin/CyBinaryLab` sous Linux. Les réglages vont dans `UserData/config/settings.ini`, les dossiers d’enquête et conversations dans `UserData/data/cases` et `UserData/data/chat`. Conservez tout le dossier lorsque vous le déplacez. Les preuves restent à leurs chemins d’origine.
 
 Les installateurs Windows EXE et Linux RUN proposent un dossier nommé **CyBinaryLab** : `%LOCALAPPDATA%/Programs/CyBinaryLab` sous Windows et `~/.local/opt/CyBinaryLab` sous Linux. Vous pouvez choisir une autre destination accessible en écriture dans le setup ; Program Files n’est pas imposé. Le DEB conserve son emplacement système géré par APT ; choisissez RUN pour personnaliser le dossier Linux.
@@ -51,9 +51,9 @@ Les analyses s’exécutent en arrière-plan, l’une après l’autre. Appuyez 
 
 ## Installer les mises à jour et migrer les anciennes versions {#updates}
 
-La version 0.5.2 utilise explicitement la **confiance GitHub** : HTTPS et empreintes SHA-256, sans signature cryptographique de release. Récupérez le paquet et `SHA256SUMS.txt` depuis la [release 0.5.2](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.2). Windows : `Get-FileHash <fichier> -Algorithm SHA256`. Linux : `sha256sum -c SHA256SUMS.txt` à côté des fichiers téléchargés (les assets absents sont signalés séparément).
+La version 0.5.3 utilise explicitement la **confiance GitHub** : HTTPS et empreintes SHA-256, sans signature cryptographique de release. Récupérez le paquet et `SHA256SUMS.txt` depuis la [release 0.5.3](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.3). Windows : `Get-FileHash <fichier> -Algorithm SHA256`. Linux : `sha256sum -c SHA256SUMS.txt` à côté des fichiers téléchargés (les assets absents sont signalés séparément).
 
-Le dépôt de distribution est public. Téléchargez les installateurs hors ligne ou archives portables et utilisez **Aide → Rechercher des mises à jour…** sans authentification GitHub. Les recherches automatiques restent désactivées dans ces binaires inchangés. Si une recherche échoue, conservez son erreur exacte ; cet échec ne signifie pas que votre version est à jour.
+Le dépôt de distribution est public. Téléchargez les installateurs hors ligne ou archives portables et utilisez **Aide → Rechercher des mises à jour…** sans authentification GitHub. Les recherches automatiques de mises à jour restent désactivées par défaut. Si une recherche échoue, conservez son erreur exacte ; cet échec ne signifie pas que votre version est à jour.
 
 **Les installations Ed25519 existantes, dont la 0.5.0, refusent une mise à jour ordinaire vers le mode GitHub.** Ne modifiez pas leur état de confiance pour contourner cette protection. Utilisez cette migration explicite :
 

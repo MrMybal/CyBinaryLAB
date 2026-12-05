@@ -33,24 +33,35 @@ class Model(http.server.BaseHTTPRequestHandler):
             assert request["model"] == "fixture-model"
             assert request["stream"] is True
             names = {tool["function"]["name"] for tool in request["tools"]}
-            assert {"list_evidence", "read_bytes", "triage"} <= names
+            assert {"cy_tools_search", "cy_tools_describe", "cy_tools_call", "cy_resources_read", "cy_resources_grep"} <= names
+            assert len(names) in {5, 6}
             assert all("command" not in name and "shell" not in name for name in names)
             tools = [message for message in request["messages"] if message["role"] == "tool"]
             prompts = [message["content"] for message in request["messages"] if message["role"] == "user"]
             self.server.turns += 1
             if prompts[-1] == "Continue the analysis.":
                 assert prompts == ["What are the first two bytes of evidence e1?", "Continue the analysis."], prompts
-                assert len(tools) == 1 and json.loads(tools[0]["content"])["hex"] == "4d5a"
+                assert len(tools) == 3 and json.loads(tools[-1]["content"])["hex"] == "4d5a"
                 assert any(message.get("content") == "e1 at offset 0 starts with 4d5a." for message in request["messages"])
                 message = {"role": "assistant", "content": "Continuing from the evidence read at offset 0."}
             elif not tools:
                 assert prompts == ["What are the first two bytes of evidence e1?"], prompts
                 message = {"role": "assistant", "content": "", "tool_calls": [{"function": {
-                    "name": "read_bytes", "arguments": {"evidence": "e1", "offset": 0, "length": 2},
+                    "name": "cy_tools_search", "arguments": {"category": "evidence", "query": "bytes"},
+                }}]}
+            elif len(tools) == 1:
+                assert json.loads(tools[-1]["content"])["tools"][0]["name"] == "evidence.read_bytes"
+                message = {"role": "assistant", "content": "", "tool_calls": [{"function": {
+                    "name": "cy_tools_describe", "arguments": {"name": "evidence.read_bytes"},
+                }}]}
+            elif len(tools) == 2:
+                assert "inputSchema" in json.loads(tools[-1]["content"])
+                message = {"role": "assistant", "content": "", "tool_calls": [{"function": {
+                    "name": "cy_tools_call", "arguments": {"name": "evidence.read_bytes", "arguments": {"evidence": "e1", "offset": 0, "length": 2}},
                 }}]}
             else:
-                assert len(tools) == 1
-                result = json.loads(tools[0]["content"])
+                assert len(tools) == 3
+                result = json.loads(tools[-1]["content"])
                 assert result == {"range": {"offset": 0, "length": 2}, "hex": "4d5a"}, result
                 message = {"role": "assistant", "content": "e1 at offset 0 starts with 4d5a."}
             self.reply({"message": message, "done": True, "done_reason": "stop"}, "application/x-ndjson")
@@ -91,7 +102,7 @@ def test(probe, fixture):
             primary.write_bytes(bytes([original[0] ^ 0xff]) + original[1:])
             os.utime(primary, ns=(previous.st_atime_ns, previous.st_mtime_ns))
             run(primary, "separate")
-            assert server.turns == 5, server.turns
+            assert server.turns == 9, server.turns
             files = list(storage.rglob("*.json"))
             assert len(files) == 2, files
             histories = [file.read_text(encoding="utf-8") for file in files]

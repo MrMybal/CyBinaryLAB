@@ -1,13 +1,14 @@
 #pragma once
 
 #include "evidence_mcp.hpp"
+#include "agent_gateway.hpp"
 
 namespace cybinarylab::app {
 
 // Owns the native CyToolsCore host and its read-only evidence scope.
 class EvidenceCommunication {
 public:
-    explicit EvidenceCommunication(std::vector<McpEvidence> files);
+    explicit EvidenceCommunication(std::vector<McpEvidence> files, AgentOptions options = agent_options());
     ~EvidenceCommunication();
 
     EvidenceCommunication(const EvidenceCommunication&) = delete;

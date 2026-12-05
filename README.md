@@ -8,7 +8,7 @@
     <td width="400" align="center" valign="middle"><strong>CyBinaryLab</strong></td>
     <td width="300" align="right" valign="top">
       <sub>License</sub><br><a href="LICENSE"><strong>MIT</strong></a><br>
-      <sub>Version</sub><br><a href="VERSION.md"><strong>0.5.2</strong></a>
+      <sub>Version</sub><br><a href="VERSION.md"><strong>0.5.3</strong></a>
     </td>
   </tr>
 </table>
@@ -51,18 +51,18 @@ target_link_libraries(my_application PRIVATE CyBinaryLab::CyBinaryLab)
 
 The [library reference](docs/library.fr.md) in French includes API examples, backend configuration and limits for carving and disassembly. See the [version notes](VERSION.md) for platform validation and compatibility.
 
-## Downloads — 0.5.2
+## Downloads — 0.5.3
 
-Download from the [0.5.2 release](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.2):
+Download from the [0.5.3 release](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.3):
 
 | System | Installer | Portable |
 |---|---|---|
-| Windows x64 | [EXE setup](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-win-x64-setup.exe) | [Complete ZIP](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-win-x64-portable.zip) |
-| Linux x64 · Ubuntu 24.04+ | [RUN setup](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64-setup.run) · [DEB package](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64.deb) | [Complete ZIP](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64-portable.zip) |
+| Windows x64 | [EXE setup](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-win-x64-setup.exe) | [Complete ZIP](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-win-x64-portable.zip) |
+| Linux x64 · Ubuntu 24.04+ | [RUN setup](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-linux-x64-setup.run) · [DEB package](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-linux-x64.deb) | [Complete ZIP](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-linux-x64-portable.zip) |
 
 Verify downloads against `SHA256SUMS.txt` from that release. Trust explicitly uses GitHub, HTTPS and SHA-256, without a cryptographic release signature. The distribution repository is public: downloads and manual in-app update checks require no GitHub authentication. Automatic checks remain disabled in these unchanged binaries; use **Help → Check for updates…**. No token is embedded.
 
-**Coming from 0.5.0 or an Ed25519 build?** Ordinary updates reject the trust-mode change. Follow the [data-preserving migration](Documentation/Documentation.html#/en/overview/updates): close and back up the application data, uninstall the old installation keeping data, then install 0.5.2 afresh. For portable copies, extract into a separate folder and transfer only `UserData/`.
+**Coming from 0.5.0 or an Ed25519 build?** Ordinary updates reject the trust-mode change. Follow the [data-preserving migration](Documentation/Documentation.html#/en/overview/updates): close and back up the application data, uninstall the old installation keeping data, then install 0.5.3 afresh. For portable copies, extract into a separate folder and transfer only `UserData/`.
 
 Windows EXE and Linux RUN installers propose a folder named **CyBinaryLab**: `%LOCALAPPDATA%/Programs/CyBinaryLab` on Windows and `~/.local/opt/CyBinaryLab` on Linux. You can choose another writable destination in setup; Program Files is not required. The DEB package keeps its APT-managed system location; choose RUN if you need a custom Linux folder.
 

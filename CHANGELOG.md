@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.3] - 2026-12-05
+<!-- cyinstaller: severity=recommended -->
+
+### Changed
+
+- Upgrade the agent integration to CyMCPSDK 0.8.0 and CyToolsCommunication 0.15.x.
+- Enable embedded Code Mode and the on-demand documentation index by default. Keep explicit opt-outs and the legacy direct MCP interface.
+- Add category discovery, native paginated result grep, private retained results and explicit lazily read documentation resources.
+- Share application-owned CyInsight tracing without recording arguments, scripts, links or results.
+- Preserve read-only evidence access, schema validation, cancellation and Windows/Linux/Android support.
+- Rebuild Windows and Linux distributions locally with LIEF and Capstone; no GitHub Actions or workflow.
+
 ## [0.5.2] - 2026-11-28
 <!-- cyinstaller: severity=recommended -->
 

@@ -2,6 +2,7 @@
 #include "cytools_schemas.hpp"
 
 #include <cytools/c_api.h>
+#include <cymcp/insight.hpp>
 
 #include <algorithm>
 #include <ctime>
@@ -125,6 +126,7 @@ struct EvidenceCommunication::Host {
         cymcp::Cancellation cancellation;
     };
 
+    AgentOptions options;
     std::shared_ptr<cymcp::Registry> evidence;
     Json descriptor;
     std::mutex mutex;
@@ -134,7 +136,13 @@ struct EvidenceCommunication::Host {
     cymcp::Executor executor{2, job_limit};
     std::unique_ptr<void, decltype(&cytools_communication_destroy)> native{nullptr, cytools_communication_destroy};
 
-    explicit Host(std::vector<McpEvidence> files) : evidence(evidence_operations(std::move(files))) {
+    explicit Host(std::vector<McpEvidence> files, AgentOptions settings)
+        : options(std::move(settings)), evidence(evidence_operations(std::move(files))) {
+        const auto info = EvidenceCommunication::native_info();
+        if (info.at("cymcp") != cymcp::version || info.at("insight") != bool(CYMCP_INSIGHT_ENABLED))
+            throw Error("ConfigurationError", "CyToolsCommunication and the application require the same CyMCPSDK version and shared tracing runtime");
+        if (options.code_mode && !info.at("codeMode").get<bool>())
+            throw Error("Unsupported", "CyToolsCommunication was built without Code Mode");
         const auto platform = cymcp::platform_id();
         const auto separator = platform.find('-');
         descriptor = {{"schemaVersion", 1}, {"protocolVersion", "1.0"}, {"id", tool_id}, {"name", "CyBinaryLab"},
@@ -164,6 +172,8 @@ struct EvidenceCommunication::Host {
         }
         native.reset(cytools_communication_create(&Host::callback, this));
         if (!native) throw Error("ConfigurationError", "Cannot create the CyToolsCore communication host");
+        const auto configuration = Json{{"command", "configure_gateway"}, {"options", options.native_config}}.dump();
+        (void)unwrap(Json::parse(cytools_communication_call(native.get(), configuration.c_str())));
     }
 
     ~Host() {
@@ -195,8 +205,16 @@ struct EvidenceCommunication::Host {
     }
 
     Json on_request(const Json& message) {
+        CYMCP_INSIGHT_SCOPE("CyBinaryLab/NativeRequest");
         try {
             const auto& method = message.at("method");
+            if (method == "$read_document") {
+                const auto document = std::ranges::find(options.documents,
+                    message.at("uri").get<std::string>(), &cymcp::Resource::uri);
+                if (document == options.documents.end()) throw Error("AccessDenied", "Document is outside the configured scope");
+                const auto bytes = document->read(message.at("offset"), message.at("length"), {});
+                return {{"result", std::vector<unsigned char>(bytes.begin(), bytes.end())}};
+            }
             if (method == "$bootstrap") return {{"result", {{"principal", principal}, {"accessProfile", "free"}}}};
             if (method == "$schemas") {
                 return {{"result", {{"requests", contracts().parameters}, {"job", contracts().job}}}};
@@ -271,6 +289,7 @@ struct EvidenceCommunication::Host {
 
     void analyze(const std::shared_ptr<Job>& job, const std::string& operation, const Json& parameters,
         Clock::time_point queue_deadline, Clock::duration execution_time) {
+        CYMCP_INSIGHT_SCOPE("CyBinaryLab/Analyze");
         Json output;
         Json error;
         const char* state = "Completed";
@@ -411,8 +430,8 @@ struct EvidenceCommunication::Host {
     }
 };
 
-EvidenceCommunication::EvidenceCommunication(std::vector<McpEvidence> files)
-    : host_(std::make_unique<Host>(std::move(files))) {}
+EvidenceCommunication::EvidenceCommunication(std::vector<McpEvidence> files, AgentOptions options)
+    : host_(std::make_unique<Host>(std::move(files), std::move(options))) {}
 
 EvidenceCommunication::~EvidenceCommunication() = default;
 
@@ -432,6 +451,7 @@ Json EvidenceCommunication::operations() {
 
 Json EvidenceCommunication::invoke(const std::string& operation, const Json& parameters,
     const cymcp::Cancellation& cancellation) {
+    CYMCP_INSIGHT_SCOPE("CyBinaryLab/Invoke");
     cancellation.check();
     const auto session = host_->sdk("cy_begin_task", Json::object()).at("sessionId").get<std::string>();
     try {

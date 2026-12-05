@@ -1,10 +1,12 @@
 {
-  "release": "v0.1.0",
-  "url": "https://github.com/MrMybal/CyInstaller/releases/tag/v0.1.0",
-  "published": "2026-11-28T21:04:19Z",
+  "release": "v0.1.1",
+  "url": "https://github.com/MrMybal/CyInstaller/releases/tag/v0.1.1",
+  "published": "2026-11-29T14:32:55Z",
+  "source_commit": "b2149473c697264626901beb02ce7b2764ddf949",
   "verified_sha256": {
-    "cyinstall-win-x64.zip": "d7101dea81fcc572ceb12033638ec3a2367d02dc5f28fe80424b25193e2ae43d",
-    "cyinstall-linux-x64.zip": "139e5720dc2ce44e4664db1a3dc7f549908bbeb104bcd263be435118ae92edd6",
-    "cyinstaller.schema.json": "fd20b6eafb8a5dcb1dc968157c858d14f1a524b0c61b2c0bd5e88df00357e729"
+    "cyinstall-linux-x64.zip": "f68ec7cd9e1cbe5eead57ee4b7e6cebd81aba864c403c5a79cb21b5685a24043",
+    "cyinstall-win-x64.zip": "632306d210d023e36e6b81cf85e4d48d5c07d821b6f6d12c479eb441c2316f77",
+    "cyinstaller.schema.json": "fd20b6eafb8a5dcb1dc968157c858d14f1a524b0c61b2c0bd5e88df00357e729",
+    "SHA256SUMS.txt": "4dcadc6a10fef4f7f4c1c136afe39bf80a50bd2a4e26d5a1a2f6e77245e6c91c"
   }
 }

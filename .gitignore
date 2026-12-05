@@ -1,4 +1,5 @@
 /build/
+/build-*/
 /out/
 /.CyDocBuild/internal/
 /.CyDocBuild/node_modules/

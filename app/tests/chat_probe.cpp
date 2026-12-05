@@ -69,12 +69,22 @@ int main(int argc, char** argv) {
             resume ? history.entries.front().id : std::string{});
         bool denied = false;
         try {
-            (void)connection.provider.tools->invoke("read_bytes", {{"evidence", "e2"}, {"offset", 0}, {"length", 2}});
+            (void)connection.provider.tools->invoke("cy_tools_call", {{"name", "evidence.read_bytes"},
+                {"arguments", {{"evidence", "e2"}, {"offset", 0}, {"length", 2}}}});
         } catch (const cymcp::Error& error) {
             if (error.code != "EvidenceNotFound") throw;
             denied = true;
         }
         if (!denied) throw std::runtime_error("An unopened evidence ID was available to the chat");
+        if (std::ranges::any_of(connection.provider.tools->describe(), [](const auto& entry) {
+                return entry.at("name") == "cy_tools_execute";
+            })) {
+            const auto result = connection.provider.tools->invoke("cy_tools_execute", {{"code",
+                "const files=await tools.call('evidence.list',{});"
+                "return (await tools.call('evidence.read_bytes',{evidence:files.evidence[0].id,offset:0,length:2})).hex;"}});
+            if (result.at("result") != "4d5a" || result.at("calls") != 2)
+                throw std::runtime_error("The chat gateway failed to chain native evidence APIs");
+        }
 
         cymcp::ChatController controller;
         controller.open(std::move(connection));

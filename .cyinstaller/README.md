@@ -2,7 +2,7 @@
 
 Build/test Windows x64 and Linux x64 locally using [the application guide](../app/README.md), then regenerate and verify the bilingual CyDoc export. Linux targets Ubuntu 24.04+ (glibc 2.39). Both platforms include LIEF 1.0.0 and Capstone 5.0.7; qpdf/JPEG coefficient analysis remain optional.
 
-Use matching CLI/UI binaries from the latest compatible **published** [CyInstaller release](https://github.com/MrMybal/CyInstaller/releases/tag/v0.1.0). Verify engine ZIPs against both GitHub asset SHA-256 digests and the official `SHA256SUMS.txt` before execution. [engine-version.json](engine-version.json) records the verified inputs for 0.5.2. Keep matching source files for license notices.
+Use matching CLI/UI binaries from the latest compatible **published** [CyInstaller release](https://github.com/MrMybal/CyInstaller/releases/tag/v0.1.1). Verify engine ZIPs against both GitHub asset SHA-256 digests and the official `SHA256SUMS.txt` before execution. [engine-version.json](engine-version.json) records the verified inputs for 0.5.3. Keep matching source files for license notices.
 
 The common `cyinstaller.json` explicitly sets `signing.mode: "github"`: GitHub, HTTPS and SHA-256, without cryptographic release signatures or signing keys. The permanent identity remains `mrmybal.cybinarylab`. The Linux-only profile uses the same policy.
 
@@ -36,7 +36,7 @@ Windows produces an offline EXE; Linux produces an offline RUN and a DEB (`cybin
 ```powershell
 ./.cyinstaller/Finalize-Release.ps1 -WindowsRelease build/packages-windows `
   -LinuxRelease build/packages-linux -CyInstaller build/tools/windows/cyinstall.exe `
-  -OutputDirectory out/release-0.5.2/publish
+  -OutputDirectory out/release-0.5.3/publish
 ```
 
 The finalizer checks identity, version and a byte-identical common manifest, combines both platforms in `update.json` and writes `SHA256SUMS.txt`. No `update.json.sig` is produced. Complete `*-portable.zip` archives are for users; publish `*-portable-payload.zip` too.

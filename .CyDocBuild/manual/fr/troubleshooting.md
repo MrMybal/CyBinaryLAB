@@ -6,7 +6,7 @@ section: Aide
 order: 50
 previous: library
 next:
-sourceRevision: 2
+sourceRevision: 3
 ---
 
 Choisissez le symptôme ci-dessous. Si vous hésitez sur l’outil à utiliser, revenez à [la présentation des tâches](doc:overview#choose-an-analysis). Conservez le message d’erreur exact lorsqu’une vérification ne résout pas le problème.
@@ -69,7 +69,7 @@ Pour une compilation personnalisée, consultez [les backends optionnels](doc:lib
 
 **Action :** recopiez **MCP → Copier la configuration client** après avoir ouvert les preuves voulues, actualisez la configuration du client et redémarrez son serveur stdio. Utilisez `cybinarylab-mcp --version` pour vérifier le chargement de l’exécutable ; conservez son erreur exacte s’il échoue.
 
-**Résultat attendu :** `op_list_evidence` annonce les sources autorisées. Si une opération renvoie un `jobId`, récupérez son résultat avec `cy_get_job` plutôt que de considérer la réponse initiale comme la sortie finale. Consultez [le parcours MCP](doc:mcp#jobs).
+**Résultat attendu :** `operations.list_evidence` annonce les sources autorisées. Si une opération renvoie un `jobId`, récupérez son résultat avec `jobs.get_job` plutôt que de considérer la réponse initiale comme la sortie finale. Consultez [le parcours MCP](doc:mcp#jobs).
 
 ## Le manuel est vide ou les notes de lecture disparaissent {#reader}
 

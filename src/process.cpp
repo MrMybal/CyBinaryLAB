@@ -1,6 +1,19 @@
 #include "process.hpp"
 #include "detail.hpp"
 
+#if defined(__ANDROID__) && __ANDROID_API__ < 28
+// posix_spawn is unavailable below API 28. Native analysis and the embedded VM
+// remain usable; only an explicitly configured external backend is unsupported.
+namespace cybinarylab::detail {
+int run_process(const std::filesystem::path&, std::span<const std::filesystem::path>,
+    const std::filesystem::path&, const std::filesystem::path&,
+    std::chrono::milliseconds, Offset, std::stop_token stop) {
+    check_stop(stop);
+    throw Error(ErrorCode::unsupported, "External process backends require Android API 28 or newer");
+}
+} // namespace cybinarylab::detail
+#else
+
 #include <thread>
 #include <utility>
 
@@ -205,3 +218,4 @@ int run_process(const fs::path& executable, std::span<const fs::path> arguments,
 }
 
 } // namespace cybinarylab::detail
+#endif

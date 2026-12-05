@@ -8,7 +8,7 @@
     <td width="400" align="center" valign="middle"><strong>CyBinaryLab</strong></td>
     <td width="300" align="right" valign="top">
       <sub>Licence</sub><br><a href="LICENSE"><strong>MIT</strong></a><br>
-      <sub>Version</sub><br><a href="VERSION.fr.md"><strong>0.5.2</strong></a>
+      <sub>Version</sub><br><a href="VERSION.fr.md"><strong>0.5.3</strong></a>
     </td>
   </tr>
 </table>
@@ -51,18 +51,18 @@ target_link_libraries(mon_application PRIVATE CyBinaryLab::CyBinaryLab)
 
 La [référence de la bibliothèque](docs/library.fr.md) contient des exemples d’API, la configuration des backends et les limites du carving et du désassemblage. Les [notes de version](VERSION.fr.md) précisent les plateformes vérifiées et la compatibilité.
 
-## Téléchargements — 0.5.2
+## Téléchargements — 0.5.3
 
-Téléchargez depuis la [release 0.5.2](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.2) :
+Téléchargez depuis la [release 0.5.3](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.3) :
 
 | Système | Installateur | Portable |
 |---|---|---|
-| Windows x64 | [Setup EXE](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-win-x64-setup.exe) | [ZIP complet](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-win-x64-portable.zip) |
-| Linux x64 · Ubuntu 24.04+ | [Setup RUN](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64-setup.run) · [Paquet DEB](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64.deb) | [ZIP complet](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.2/CyBinaryLab-0.5.2-linux-x64-portable.zip) |
+| Windows x64 | [Setup EXE](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-win-x64-setup.exe) | [ZIP complet](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-win-x64-portable.zip) |
+| Linux x64 · Ubuntu 24.04+ | [Setup RUN](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-linux-x64-setup.run) · [Paquet DEB](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-linux-x64.deb) | [ZIP complet](https://github.com/MrMybal/CyBinaryLAB/releases/download/v0.5.3/CyBinaryLab-0.5.3-linux-x64-portable.zip) |
 
 Vérifiez les téléchargements avec `SHA256SUMS.txt` de cette release. La confiance repose explicitement sur GitHub, HTTPS et SHA-256, sans signature cryptographique de release. Le dépôt de distribution est public : les téléchargements et recherches manuelles dans l’application ne nécessitent aucune authentification GitHub. Les recherches automatiques restent désactivées dans ces binaires inchangés ; utilisez **Aide → Rechercher des mises à jour…**. Aucun jeton n’est embarqué.
 
-**Depuis la 0.5.0 ou un build Ed25519 ?** Une mise à jour ordinaire refuse ce changement de confiance. Suivez la [migration conservant les données](Documentation/Documentation.html#/fr/overview/updates) : fermez l’application, sauvegardez ses données, désinstallez l’ancienne version en conservant les données, puis installez la 0.5.2 à neuf. Pour une copie portable, extrayez dans un dossier distinct et transférez uniquement `UserData/`.
+**Depuis la 0.5.0 ou un build Ed25519 ?** Une mise à jour ordinaire refuse ce changement de confiance. Suivez la [migration conservant les données](Documentation/Documentation.html#/fr/overview/updates) : fermez l’application, sauvegardez ses données, désinstallez l’ancienne version en conservant les données, puis installez la 0.5.3 à neuf. Pour une copie portable, extrayez dans un dossier distinct et transférez uniquement `UserData/`.
 
 Les installateurs Windows EXE et Linux RUN proposent un dossier nommé **CyBinaryLab** : `%LOCALAPPDATA%/Programs/CyBinaryLab` sous Windows et `~/.local/opt/CyBinaryLab` sous Linux. Vous pouvez choisir une autre destination accessible en écriture dans le setup ; Program Files n’est pas imposé. Le DEB conserve son emplacement système géré par APT ; choisissez RUN pour personnaliser le dossier Linux.
 

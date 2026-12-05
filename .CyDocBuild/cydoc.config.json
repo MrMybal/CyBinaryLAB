@@ -1,6 +1,6 @@
 {
   "name": "CyBinaryLab",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "defaultLocale": "en",
   "locales": [
     { "code": "en", "label": "English" },

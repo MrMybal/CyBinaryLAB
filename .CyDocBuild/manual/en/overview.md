@@ -6,7 +6,7 @@ section: Guide
 order: 0
 previous:
 next: quickstart
-revision: 8
+revision: 9
 ---
 
 CyBinaryLab is a desktop workspace and a C++20 library for file and binary forensics. Start from a file's bytes, identify its format, inspect embedded content and compare it with another source. The desktop application opens evidence read-only; you choose where to save extracted files and reports.
@@ -23,7 +23,7 @@ As soon as a file opens, CyBinaryLab identifies its format from the first bytes 
 
 Before exploring the tools, choose how to run the application:
 
-- **Installed copy:** run the Windows `*-setup.exe` or Linux `*-setup.run` you received. On Linux, make the setup executable with `chmod +x`. Application data stays in your profile. On Ubuntu 24.04+, install the DEB with `sudo apt install ./CyBinaryLab-0.5.2-linux-x64.deb`. It lives in `/opt/mrmybal.cybinarylab` and retains per-user data. Choose RUN or DEB and retain that format.
+- **Installed copy:** run the Windows `*-setup.exe` or Linux `*-setup.run` you received. On Linux, make the setup executable with `chmod +x`. Application data stays in your profile. On Ubuntu 24.04+, install the DEB with `sudo apt install ./CyBinaryLab-0.5.3-linux-x64.deb`. It lives in `/opt/mrmybal.cybinarylab` and retains per-user data. Choose RUN or DEB and retain that format.
 - **Portable copy:** extract the complete `*-portable.zip` into its own writable folder and run `bin/CyBinaryLab.exe` on Windows or `bin/CyBinaryLab` on Linux. Settings go to `UserData/config/settings.ini`; cases and conversations go to `UserData/data/cases` and `UserData/data/chat`. Keep the complete folder together when moving it. Evidence files remain at their original paths.
 
 Windows EXE and Linux RUN installers propose a folder named **CyBinaryLab**: `%LOCALAPPDATA%/Programs/CyBinaryLab` on Windows and `~/.local/opt/CyBinaryLab` on Linux. You can choose another writable destination in setup; Program Files is not required. The DEB package keeps its APT-managed system location; choose RUN if you need a custom Linux folder.
@@ -51,9 +51,9 @@ Analyses run in the background, one after the other. Press **Esc** or **Cancel**
 
 ## Install updates and migrate older versions {#updates}
 
-Version 0.5.2 uses explicit **GitHub trust**: HTTPS and SHA-256 hashes, without a cryptographic release signature. Obtain the package and `SHA256SUMS.txt` from the [0.5.2 release](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.2). Windows: `Get-FileHash <file> -Algorithm SHA256`. Linux: `sha256sum -c SHA256SUMS.txt` beside the downloaded files (missing assets are reported separately).
+Version 0.5.3 uses explicit **GitHub trust**: HTTPS and SHA-256 hashes, without a cryptographic release signature. Obtain the package and `SHA256SUMS.txt` from the [0.5.3 release](https://github.com/MrMybal/CyBinaryLAB/releases/tag/v0.5.3). Windows: `Get-FileHash <file> -Algorithm SHA256`. Linux: `sha256sum -c SHA256SUMS.txt` beside the downloaded files (missing assets are reported separately).
 
-The distribution repository is public. Download offline installers or portable archives and use **Help → Check for updates…** without GitHub authentication. Automatic checks remain disabled in these unchanged binaries. If a check fails, keep the exact error; a failed check does not establish that your version is current.
+The distribution repository is public. Download offline installers or portable archives and use **Help → Check for updates…** without GitHub authentication. Automatic update checks remain disabled by default. If a check fails, keep the exact error; a failed check does not establish that your version is current.
 
 **Existing Ed25519 installations, including 0.5.0, reject an ordinary update to GitHub trust.** Do not edit their trust state to bypass that protection. Use this explicit migration:
 

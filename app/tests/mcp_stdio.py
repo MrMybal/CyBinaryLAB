@@ -21,13 +21,13 @@ def exchange(server, request):
 
 def test(executable, fixture):
     native = json.loads(subprocess.check_output([executable, "--version"], encoding="utf-8"))
-    assert native["version"] == "0.14.1" and native["abi"] == 1, native
+    assert native["version"].startswith("0.15.") and native["abi"] == 1 and native["cymcp"] == "0.8.0", native
     original = fixture.read_bytes()
     with tempfile.TemporaryDirectory() as directory:
         peer = pathlib.Path(directory) / "épreuve comparable.bin"
         peer.write_bytes(b"\x00" + original[1:])
         with subprocess.Popen(
-            [executable, "--file", str(fixture), "--file", str(peer)],
+            [executable, "--direct-tools", "--file", str(fixture), "--file", str(peer)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8",
         ) as server:
             serial = 0
@@ -136,5 +136,139 @@ def test(executable, fixture):
             assert server.wait(timeout=10) == 0, "MCP server failed to exit on EOF"
 
 
+def test_gateway(executable, fixture, code_mode=False, trace_checker=None):
+    import os
+    with tempfile.TemporaryDirectory(prefix="cybinarylab-mcp-") as directory:
+        root = pathlib.Path(directory) / "réglages"
+        root.mkdir()
+        guide = root / "guide.md"
+        guide.write_text("CYBINARYLAB_PRIVATE_PAYLOAD\nsecond line\n", encoding="utf-8")
+        config = root / "gateway.json"
+        config.write_text(json.dumps({
+            "codeMode": code_mode,
+            "documentation": [
+                {"id": "ai", "title": "Agent guide", "uri": "app://docs/ai", "kind": "ai", "format": "markdown"},
+                {"id": "manual", "title": "CyDoc manual", "uri": "https://example.test/manual", "format": "cydoc"},
+            ],
+            "resources": {"app://docs/ai": "guide.md"},
+        }), encoding="utf-8")
+        trace = pathlib.Path(directory) / "shared.cytrace"
+        environment = dict(os.environ, CYBINARYLAB_TRACE_FILE=str(trace))
+        command = [executable, "--file", str(fixture)]
+        if code_mode:
+            environment["CYBINARYLAB_GATEWAY_CONFIG"] = str(config)
+        else:
+            command += ["--config", str(config)]
+        with subprocess.Popen(command,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8", env=environment) as server:
+            serial = 0
+
+            def send(method, params):
+                nonlocal serial
+                serial += 1
+                return exchange(server, {"jsonrpc": "2.0", "id": serial, "method": method, "params": params})
+
+            def raw(name, arguments):
+                result = send("tools/call", {"name": name, "arguments": arguments})
+                assert not result.get("isError"), result
+                return result["structuredContent"]
+
+            def call(name, arguments):
+                return raw("cy_tools_call", {"name": name, "arguments": arguments})["result"]
+
+            send("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "gateway-test", "version": "1"}})
+            names = {entry["name"] for entry in send("tools/list", {})["tools"]}
+            assert len(names) == (6 if code_mode else 5), names
+            assert ("cy_tools_execute" in names) == code_mode
+            categories = raw("cy_tools_search", {"view": "categories"})
+            assert sum(entry["functions"] for entry in categories["categories"]) == categories["total_functions"], categories
+            assert {"operations", "jobs", "tasks"} <= {entry["name"] for entry in categories["categories"]}
+            found = raw("cy_tools_search", {"category": "operations", "query": "bytes"})["tools"]
+            assert any(entry["name"] == "operations.read_bytes" for entry in found), found
+            assert all("inputSchema" not in entry for entry in found)
+            assert "inputSchema" in raw("cy_tools_describe", {"name": "operations.read_bytes"})
+            docs = raw("cy_tools_search", {"view": "documentation"})["documentation"]
+            assert {doc["id"]: doc["readable"] for doc in docs} == {"ai": True, "manual": False}
+            assert "CYBINARYLAB_PRIVATE_PAYLOAD" in json.dumps(raw("cy_resources_read", {"uri": "app://docs/ai"}))
+            task = call("tasks.begin_task", {})
+            args = {"parameters": {"evidence": "e1", "offset": 0, "length": 2}, "sessionId": task["sessionId"]}
+            job = call("operations.read_bytes", args)
+            while job["state"] in {"Queued", "Running", "Cancelling"}:
+                time.sleep(0.01)
+                job = call("jobs.get_job", {"jobId": job["jobId"]})
+            assert job["outputs"]["hex"] == "4d5a", job
+            grep = {"text": "e", "ignore_case": True, "limit": 1, "context_lines": 1}
+            page = raw("cy_tools_call", {"name": "jobs.get_job", "arguments": {"jobId": job["jobId"]}, "grep": grep})
+            uri = page["resource"]["uri"]
+            assert page["matches"] and "before" in page["matches"][0]
+            # Deleting the job before reading subsequent pages proves no command is replayed.
+            call("tasks.finish_task", {"sessionId": task["sessionId"]})
+            pages = 1
+            while "nextCursor" in page:
+                page = raw("cy_resources_grep", {**grep, "uri": uri, "cursor": page["nextCursor"]})
+                pages += 1
+                assert pages < 100
+            assert pages > 1
+            if code_mode:
+                script = """
+                  async function completed(name, parameters) {
+                    let job = (await tools.call(name, {parameters})).result;
+                    while (['Queued','Running','Cancelling'].includes(job.state))
+                      job = (await tools.call('jobs.get_job',{jobId:job.jobId})).result;
+                    if (job.state !== 'Completed') throw new Error('Analysis failed');
+                    return job.outputs;
+                  }
+                  try {
+                    const inventory = await completed('operations.list_evidence',{});
+                    const bytes = await completed('operations.read_bytes',{evidence:inventory.evidence[0].id,offset:0,length:2});
+                    return {hex:bytes.hex, marker:input.marker};
+                  } finally { await tools.call('tasks.finish_task',{cancelRunning:true}); }
+                """
+                chain = raw("cy_tools_execute", {"code": script, "input": {"marker": "CYBINARYLAB_PRIVATE_PAYLOAD"}})
+                assert chain["result"]["hex"] == "4d5a" and chain["calls"] >= 3, chain
+            server.stdin.close()
+            assert server.wait(timeout=10) == 0
+        if trace.exists() and trace_checker:
+            subprocess.run([trace_checker, "--check-trace", str(trace)], check=True, timeout=10)
+
+
+def test_defaults(executable, code_mode):
+    import os
+    environment = dict(os.environ)
+    environment.pop("CYBINARYLAB_GATEWAY_CONFIG", None)
+    with subprocess.Popen([executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          encoding="utf-8", env=environment) as server:
+        serial = 0
+        def send(method, params):
+            nonlocal serial
+            serial += 1
+            return exchange(server, {"jsonrpc":"2.0", "id":serial, "method":method, "params":params})
+        def raw(name, arguments):
+            result = send("tools/call", {"name":name, "arguments":arguments})
+            assert not result.get("isError"), result
+            return result["structuredContent"]
+        send("initialize", {"protocolVersion":"2025-11-25", "capabilities":{}, "clientInfo":{"name":"defaults", "version":"1"}})
+        bootstrap = send("tools/list", {})
+        assert len(bootstrap["tools"]) == (6 if code_mode else 5), bootstrap
+        assert "cybinarylab://documentation" not in json.dumps(bootstrap)
+        docs = raw("cy_tools_search", {"view":"documentation"})["documentation"]
+        assert len(docs) == 3 and sum(doc["readable"] for doc in docs) == 2, docs
+        reader = next(doc for doc in docs if doc["id"] == "manual")
+        assert reader["uri"].startswith("file:") and reader["format"] == "cydoc", reader
+        guide = raw("cy_resources_read", {"uri":"cybinarylab://documentation/ai"})
+        assert "CyBinaryLab agent integration" in json.dumps(guide), guide
+        if code_mode:
+            count = raw("cy_tools_search", {"view":"categories"})["total_functions"]
+            assert raw("cy_tools_execute", {"code":"return tools.search({view:'categories'}).total_functions;"})["result"] == count
+        server.stdin.close()
+        assert server.wait(timeout=10) == 0
+
+
 if __name__ == "__main__":
-    test(sys.argv[1], pathlib.Path(sys.argv[2]).resolve())
+    if len(sys.argv) > 3 and sys.argv[3].startswith("defaults-"):
+        test_defaults(sys.argv[1], sys.argv[3] == "defaults-on")
+    elif len(sys.argv) > 3:
+        test_gateway(sys.argv[1], pathlib.Path(sys.argv[2]).resolve(), sys.argv[3] == "code",
+                     sys.argv[4] if len(sys.argv) > 4 else None)
+    else:
+        test(sys.argv[1], pathlib.Path(sys.argv[2]).resolve())

@@ -1,0 +1,23 @@
+{
+  "mode": "deferred",
+  "codeMode": true,
+  "documentation": [
+    {
+      "id": "ai-guide", "title": "CyBinaryLab agent guide", "kind": "ai",
+      "uri": "cybinarylab://documentation/ai", "format": "markdown", "mimeType": "text/markdown", "language": "en"
+    },
+    {
+      "id": "manual", "title": "CyBinaryLab full manual", "kind": "app",
+      "uri": "file:///C:/CyBinaryLab/Documentation/Documentation.html#/en/overview",
+      "format": "cydoc", "mimeType": "text/html", "language": "en"
+    },
+    {
+      "id": "manual-text", "title": "CyDoc pages and searchable text (English and French)", "kind": "app",
+      "uri": "cybinarylab://documentation/pages", "format": "cydoc-manifest", "mimeType": "application/json"
+    }
+  ],
+  "resources": {
+    "cybinarylab://documentation/ai": "AgentGuide.md",
+    "cybinarylab://documentation/pages": "../Documentation/DocData/manifest.json"
+  }
+}
